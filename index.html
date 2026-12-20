@@ -131,6 +131,18 @@
     .ing-pick-row { display: flex; gap: 6px; align-items: stretch; }
     .ing-pick-row select { flex: 1; min-width: 0; }
 
+    /* Data Lock Bar */
+    .lock-bar {
+      display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between;
+      gap: 10px; background: #f8faf8; border: 1px solid #e5e7eb; border-radius: 10px;
+      padding: 10px 12px; margin: 10px 0 4px;
+    }
+    .link-btn {
+      border: none; background: transparent; color: var(--blue); font-size: 12.5px; font-weight: 600;
+      padding: 0; cursor: pointer; text-decoration: underline; font-family: inherit;
+    }
+    .link-btn:hover { color: #1d4ed8; }
+
     /* Buttons */
     .btn-row { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; margin-top: 12px; }
     .btn {
@@ -175,7 +187,7 @@
 
     /* Modal */
     .modal-bg { position: fixed; inset: 0; background: rgba(15,23,42,0.5); display: flex; align-items: center; justify-content: center; z-index: 100; padding: 16px; }
-    .modal { background: #fff; border-radius: 16px; max-width: 400px; width: 100%; padding: 20px; box-shadow: 0 20px 50px rgba(0,0,0,0.22); }
+    .modal { background: #fff; border-radius: 16px; max-width: 420px; width: 100%; padding: 20px; box-shadow: 0 20px 50px rgba(0,0,0,0.22); }
     .modal h3 { margin: 0 0 6px; font-size: 17px; }
 
     /* Toast */
@@ -200,7 +212,7 @@
       .kpi-val { font-size: 20px; }
     }
     @media print {
-      .topbar, .navwrap, .mobile-nav, .btn-row, .no-print, .subtabs, form, .quick-add-box { display: none !important; }
+      .topbar, .navwrap, .mobile-nav, .btn-row, .no-print, .subtabs, form, .quick-add-box, .lock-bar { display: none !important; }
       body { background: #fff; padding: 0; }
       .card, .kpi { box-shadow: none; border: 1px solid #d1d5db; break-inside: avoid; }
     }
@@ -936,15 +948,17 @@
 
       <div class="card">
         <h2 class="card-title">Sao lưu &amp; Quản lý dữ liệu</h2>
-        <p class="card-sub">Nên tải file sao lưu <code>.json</code> mỗi cuối tháng để lưu thêm một bản dự phòng trên máy.</p>
+        <p class="card-sub">Nên tải file sao lưu <code>.json</code> mỗi cuối tháng để lưu thêm một bản dự phòng trên máy. Cả 4 nút bên dưới đều được khóa bằng mật khẩu (mã hóa SHA-256 + salt, không ghi cứng trong code).</p>
+        <div class="lock-bar no-print">
+          <div id="dataPassStatus"><span class="badge warn">🔓 Chưa đặt mật khẩu</span></div>
+          <button type="button" class="btn btn-outline btn-sm" id="manageDataPassBtn">Đặt mật khẩu bảo vệ</button>
+        </div>
         <div class="btn-row">
-          <button class="btn btn-outline" id="backupBtn">Tải file sao lưu (.json)</button>
-          <label class="btn btn-outline" style="margin:0;cursor:pointer">
-            Khôi phục từ (.json)
-            <input type="file" id="restoreInput" accept="application/json,.json" class="hidden" />
-          </label>
-          <button class="btn btn-amber" id="pushCloudBtn">Đẩy dữ liệu máy lên Firebase</button>
-          <button class="btn btn-danger" id="resetBtn">Xóa trắng dữ liệu nhập lại</button>
+          <button type="button" class="btn btn-outline" id="backupBtn">🔒 Tải file sao lưu (.json)</button>
+          <button type="button" class="btn btn-outline" id="restoreBtn">🔒 Khôi phục từ (.json)</button>
+          <input type="file" id="restoreInput" accept="application/json,.json" class="hidden" />
+          <button type="button" class="btn btn-amber" id="pushCloudBtn">🔒 Đẩy dữ liệu máy lên Firebase</button>
+          <button type="button" class="btn btn-danger" id="resetBtn">🔒 Xóa trắng dữ liệu nhập lại</button>
         </div>
       </div>
     </section>
@@ -961,7 +975,7 @@
     </div>
   </nav>
 
-  <!-- PIN MODAL -->
+  <!-- OWNER MODE PIN MODAL -->
   <div class="modal-bg hidden" id="pinModal">
     <div class="modal">
       <h3>Nhập mã PIN Chủ trại</h3>
@@ -974,6 +988,56 @@
           <button type="submit" class="btn btn-primary">Mở khóa</button>
         </div>
       </form>
+    </div>
+  </div>
+
+  <!-- DATA BACKUP / MANAGEMENT PASSWORD MODAL -->
+  <div class="modal-bg hidden" id="dataPassModal">
+    <div class="modal">
+      <h3 id="dataPassTitle">Xác nhận mật khẩu</h3>
+      <p class="card-sub" id="dataPassSub" style="margin-bottom:12px">Nhập mật khẩu bảo vệ để tiếp tục.</p>
+      <form id="dataPassForm">
+        <div class="field" id="dpCurrentWrap" style="margin-bottom:10px">
+          <label for="dpCurrent" id="dpCurrentLabel">Mật khẩu hiện tại</label>
+          <input type="password" id="dpCurrent" autocomplete="current-password" placeholder="Nhập mật khẩu..." />
+        </div>
+        <div class="field" id="dpNewWrap" style="margin-bottom:10px">
+          <label for="dpNew">Mật khẩu mới (tối thiểu 4 ký tự)</label>
+          <input type="password" id="dpNew" autocomplete="new-password" placeholder="Nhập mật khẩu mới..." />
+        </div>
+        <div class="field" id="dpConfirmWrap" style="margin-bottom:10px">
+          <label for="dpConfirm">Nhập lại mật khẩu mới</label>
+          <input type="password" id="dpConfirm" autocomplete="new-password" placeholder="Xác nhận lại mật khẩu mới..." />
+        </div>
+        <div class="field hidden" id="dpRecoverWrap" style="margin-bottom:10px">
+          <label for="dpFbPass">Mật khẩu Firebase của <span id="dpFbEmailLabel">tài khoản</span></label>
+          <input type="password" id="dpFbPass" autocomplete="current-password" placeholder="Nhập mật khẩu đăng nhập Firebase..." />
+        </div>
+
+        <div id="dpErr" class="hint" style="color:var(--red);margin-top:4px;font-weight:600"></div>
+
+        <div style="margin-top:8px;display:flex;justify-content:space-between;align-items:center;gap:8px;flex-wrap:wrap">
+          <button type="button" class="link-btn hidden" id="dpForgotBtn">Quên mật khẩu? Xác thực bằng Firebase</button>
+          <button type="button" class="link-btn hidden" id="dpBackBtn">← Quay lại nhập mật khẩu</button>
+        </div>
+
+        <div class="btn-row" style="justify-content:flex-end;margin-top:14px">
+          <button type="button" class="btn btn-outline" id="dpCancelBtn">Hủy</button>
+          <button type="submit" class="btn btn-primary" id="dpSubmitBtn">Xác nhận</button>
+        </div>
+      </form>
+    </div>
+  </div>
+
+  <!-- RESTORE FILE PICKER MODAL (WORKS ON MOBILE SAFARI & DESKTOP) -->
+  <div class="modal-bg hidden" id="restoreFileModal">
+    <div class="modal">
+      <h3>Đã xác thực — chọn file sao lưu</h3>
+      <p class="card-sub" style="margin-bottom:14px">Bấm nút bên dưới để chọn file sao lưu <code>.json</code> cần khôi phục (hệ thống sẽ giữ nguyên mật khẩu bảo vệ nếu file cũ chưa có).</p>
+      <div class="btn-row" style="justify-content:flex-end">
+        <button type="button" class="btn btn-outline" id="restoreFileCancelBtn">Đóng</button>
+        <label for="restoreInput" class="btn btn-primary" style="margin:0;cursor:pointer">Chọn file (.json)</label>
+      </div>
     </div>
   </div>
 
@@ -1008,7 +1072,7 @@
 
   <script type="module">
     import { initializeApp, getApps, deleteApp } from "https://www.gstatic.com/firebasejs/13.5.1/firebase-app.js";
-    import { getAuth, signInWithEmailAndPassword, signOut, onAuthStateChanged } from "https://www.gstatic.com/firebasejs/13.5.1/firebase-auth.js";
+    import { getAuth, signInWithEmailAndPassword, signOut, onAuthStateChanged, EmailAuthProvider, reauthenticateWithCredential } from "https://www.gstatic.com/firebasejs/13.5.1/firebase-auth.js";
     import { getFirestore, doc, setDoc, onSnapshot } from "https://www.gstatic.com/firebasejs/13.5.1/firebase-firestore.js";
 
     const STORAGE_KEY = "traiganuilua_camtron_v1";
@@ -1068,7 +1132,9 @@
           targetLayRate: 90,
           stdFeedMin: 105,
           stdFeedMax: 115,
-          ownerPin: ""
+          ownerPin: "",
+          dataPassHash: "",
+          dataPassSalt: ""
         },
         ingredients: DEFAULT_INGREDIENTS.map((x) => ({ ...x })),
         formulas: [
@@ -1115,6 +1181,13 @@
     let layChartObj = null;
     let feedChartObj = null;
 
+    // Data password modal runtime
+    let dataPassMode = "verify"; // verify | setup | change | recover
+    let pendingDataAction = null;
+    let pendingActionLabel = "";
+    let dataPassFailCount = 0;
+    let dataPassLockUntil = 0;
+
     // Firebase runtime
     let fbApp = null, fbAuth = null, fbDb = null, fbUser = null, unsubSnap = null;
     let saveTimer = null;
@@ -1126,9 +1199,123 @@
       el.textContent = msg;
       el.classList.add("show");
       clearTimeout(el._t);
-      el._t = setTimeout(() => el.classList.remove("show"), 2800);
+      el._t = setTimeout(() => el.classList.remove("show"), 3000);
     }
 
+    // ==================== PASSWORD HASHING HELPERS ====================
+    function genSalt() {
+      const arr = new Uint8Array(16);
+      crypto.getRandomValues(arr);
+      return Array.from(arr, (b) => b.toString(16).padStart(2, "0")).join("");
+    }
+
+    async function hashDataPass(pass, salt) {
+      if (!window.crypto || !window.crypto.subtle) {
+        throw new Error("Cần mở trang qua kết nối bảo mật (https://, ví dụ traiganuilua.vercel.app) để mã hóa mật khẩu an toàn.");
+      }
+      const data = new TextEncoder().encode(`${salt}:${pass}`);
+      const buf = await crypto.subtle.digest("SHA-256", data);
+      return Array.from(new Uint8Array(buf), (b) => b.toString(16).padStart(2, "0")).join("");
+    }
+
+    async function verifyCurrentDataPass(inputVal) {
+      if (state.coop.dataPassHash && state.coop.dataPassSalt) {
+        const h = await hashDataPass(inputVal, state.coop.dataPassSalt);
+        return h === state.coop.dataPassHash;
+      }
+      if (state.coop.ownerPin) {
+        return inputVal === state.coop.ownerPin;
+      }
+      return false;
+    }
+
+    function openDataPassModal(mode, actionLabel, callback) {
+      dataPassMode = mode;
+      pendingActionLabel = actionLabel || "";
+      pendingDataAction = callback || null;
+
+      $("dpCurrent").value = "";
+      $("dpNew").value = "";
+      $("dpConfirm").value = "";
+      $("dpFbPass").value = "";
+      $("dpErr").textContent = "";
+
+      const canRecover = !!(fbUser && !cfg.disabled);
+      const hasCustom = !!state.coop.dataPassHash;
+      const usePinHint = !hasCustom && !!state.coop.ownerPin;
+
+      $("dpCurrentWrap").classList.add("hidden");
+      $("dpNewWrap").classList.add("hidden");
+      $("dpConfirmWrap").classList.add("hidden");
+      $("dpRecoverWrap").classList.add("hidden");
+      $("dpForgotBtn").classList.add("hidden");
+      $("dpBackBtn").classList.add("hidden");
+
+      if (mode === "verify") {
+        $("dataPassTitle").textContent = "Xác nhận mật khẩu";
+        $("dataPassSub").textContent = usePinHint
+          ? `Chưa đặt mật khẩu riêng — nhập Mã PIN Chủ trại để: ${pendingActionLabel}`
+          : `Nhập mật khẩu bảo vệ dữ liệu để: ${pendingActionLabel}`;
+        $("dpCurrentLabel").textContent = usePinHint ? "Mã PIN Chủ trại" : "Mật khẩu bảo vệ";
+        $("dpCurrentWrap").classList.remove("hidden");
+        $("dpSubmitBtn").textContent = "Xác nhận";
+        if (canRecover) $("dpForgotBtn").classList.remove("hidden");
+        setTimeout(() => $("dpCurrent").focus(), 50);
+      } else if (mode === "setup") {
+        $("dataPassTitle").textContent = "Tạo mật khẩu bảo vệ dữ liệu";
+        $("dataPassSub").textContent = pendingActionLabel && callback
+          ? `Trước khi thực hiện "${pendingActionLabel}", hãy đặt mật khẩu riêng (tối thiểu 4 ký tự).`
+          : "Đặt mật khẩu riêng (tối thiểu 4 ký tự) để khóa cả 4 nút Sao lưu & Quản lý dữ liệu.";
+        $("dpNewWrap").classList.remove("hidden");
+        $("dpConfirmWrap").classList.remove("hidden");
+        $("dpSubmitBtn").textContent = "Lưu mật khẩu";
+        setTimeout(() => $("dpNew").focus(), 50);
+      } else if (mode === "change") {
+        $("dataPassTitle").textContent = hasCustom ? "Đổi mật khẩu bảo vệ" : "Đặt mật khẩu riêng";
+        $("dataPassSub").textContent = hasCustom
+          ? "Nhập mật khẩu cũ rồi tạo mật khẩu mới (tối thiểu 4 ký tự)."
+          : "Xác nhận Mã PIN Chủ trại hiện tại, sau đó đặt mật khẩu riêng cho mục Sao lưu & Dữ liệu.";
+        $("dpCurrentLabel").textContent = hasCustom ? "Mật khẩu hiện tại" : "Mã PIN Chủ trại hiện tại";
+        $("dpCurrentWrap").classList.remove("hidden");
+        $("dpNewWrap").classList.remove("hidden");
+        $("dpConfirmWrap").classList.remove("hidden");
+        $("dpSubmitBtn").textContent = "Cập nhật mật khẩu";
+        if (canRecover) $("dpForgotBtn").classList.remove("hidden");
+        setTimeout(() => $("dpCurrent").focus(), 50);
+      } else if (mode === "recover") {
+        $("dataPassTitle").textContent = "Xác thực bằng tài khoản Firebase";
+        $("dataPassSub").textContent = "Nhập mật khẩu đăng nhập Firebase để đặt lại mật khẩu bảo vệ dữ liệu mới.";
+        $("dpFbEmailLabel").textContent = fbUser ? fbUser.email : "tài khoản";
+        $("dpRecoverWrap").classList.remove("hidden");
+        $("dpBackBtn").classList.remove("hidden");
+        $("dpSubmitBtn").textContent = "Xác minh";
+        setTimeout(() => $("dpFbPass").focus(), 50);
+      }
+
+      $("dataPassModal").classList.remove("hidden");
+    }
+
+    function closeDataPassModal() {
+      $("dataPassModal").classList.add("hidden");
+      $("dpCurrent").value = "";
+      $("dpNew").value = "";
+      $("dpConfirm").value = "";
+      $("dpFbPass").value = "";
+      $("dpErr").textContent = "";
+      pendingDataAction = null;
+      pendingActionLabel = "";
+    }
+
+    function requireDataPass(actionLabel, callback) {
+      if (role !== "owner") return;
+      if (!state.coop.dataPassHash && !state.coop.ownerPin) {
+        openDataPassModal("setup", actionLabel, callback);
+      } else {
+        openDataPassModal("verify", actionLabel, callback);
+      }
+    }
+
+    // ==================== DOMAIN HELPERS ====================
     function ingObj(id) {
       return state.ingredients.find((x) => x.id === id) || null;
     }
@@ -1858,6 +2045,21 @@
       }).join("") || `<tr><td colspan="7" class="empty-msg">Chưa có giao dịch nào trong tháng này.</td></tr>`;
     }
 
+    function renderDataLockStatus() {
+      const st = $("dataPassStatus");
+      const btn = $("manageDataPassBtn");
+      if (state.coop.dataPassHash) {
+        st.innerHTML = `<span class="badge ok">🔒 Đang khóa bằng mật khẩu riêng (SHA-256)</span>`;
+        btn.textContent = "Đổi mật khẩu";
+      } else if (state.coop.ownerPin) {
+        st.innerHTML = `<span class="badge warn">🔒 Đang dùng tạm Mã PIN Chủ trại</span>`;
+        btn.textContent = "Đặt mật khẩu riêng";
+      } else {
+        st.innerHTML = `<span class="badge warn">🔓 Chưa đặt mật khẩu — sẽ yêu cầu tạo khi bấm nút</span>`;
+        btn.textContent = "Đặt mật khẩu bảo vệ";
+      }
+    }
+
     function renderSettings() {
       $("cName").value = state.coop.name || "";
       $("cBreed").value = state.coop.breed || "";
@@ -1871,6 +2073,7 @@
       $("cPin").value = state.coop.ownerPin || "";
       $("fbCoopId").value = cfg.coopId || "chuong-1-tron";
       $("fbConfigJson").value = JSON.stringify(cfg.firebaseConfig, null, 2);
+      renderDataLockStatus();
       updateStatusUI();
     }
 
@@ -1898,7 +2101,7 @@
     $("monthPicker").addEventListener("change", (e) => { if (e.target.value) { selectedMonth = e.target.value; renderAll(); } });
     $("statusBtn").addEventListener("click", () => { if (role === "owner") switchTab("settings"); });
 
-    // Role Toggle & PIN
+    // Role Toggle & Owner PIN Modal
     $("roleToggleBtn").addEventListener("click", () => {
       if (role === "owner") {
         role = "worker";
@@ -1930,6 +2133,134 @@
         toast("Mở khóa Chủ trại thành công.");
       } else {
         $("pinErr").textContent = "Mã PIN không đúng, vui lòng thử lại.";
+      }
+    });
+
+    // Data Password Modal Handlers
+    $("manageDataPassBtn").addEventListener("click", () => {
+      if (role !== "owner") return;
+      if (state.coop.dataPassHash || state.coop.ownerPin) {
+        openDataPassModal("change", "Đổi mật khẩu bảo vệ dữ liệu", null);
+      } else {
+        openDataPassModal("setup", "Đặt mật khẩu bảo vệ dữ liệu", null);
+      }
+    });
+    $("dpCancelBtn").addEventListener("click", closeDataPassModal);
+    $("dpForgotBtn").addEventListener("click", () => {
+      if (!fbUser || cfg.disabled) return;
+      openDataPassModal("recover", pendingActionLabel, pendingDataAction);
+    });
+    $("dpBackBtn").addEventListener("click", () => {
+      if (pendingDataAction) {
+        openDataPassModal("verify", pendingActionLabel, pendingDataAction);
+      } else {
+        openDataPassModal("change", pendingActionLabel, null);
+      }
+    });
+    $("restoreFileCancelBtn").addEventListener("click", () => $("restoreFileModal").classList.add("hidden"));
+
+    $("dataPassForm").addEventListener("submit", async (e) => {
+      e.preventDefault();
+      const errEl = $("dpErr");
+      errEl.textContent = "";
+
+      if (Date.now() < dataPassLockUntil) {
+        const waitSec = Math.ceil((dataPassLockUntil - Date.now()) / 1000);
+        errEl.textContent = `Bạn nhập sai nhiều lần — vui lòng chờ ${waitSec} giây.`;
+        return;
+      }
+
+      const submitBtn = $("dpSubmitBtn");
+      submitBtn.disabled = true;
+
+      try {
+        if (dataPassMode === "verify") {
+          const cur = $("dpCurrent").value;
+          if (!cur) { errEl.textContent = "Vui lòng nhập mật khẩu."; return; }
+          const ok = await verifyCurrentDataPass(cur);
+          if (!ok) {
+            dataPassFailCount += 1;
+            if (dataPassFailCount >= 5) {
+              dataPassLockUntil = Date.now() + 15000;
+              dataPassFailCount = 0;
+              errEl.textContent = "Sai mật khẩu 5 lần — vui lòng chờ 15 giây.";
+            } else {
+              errEl.textContent = "Mật khẩu không đúng, vui lòng thử lại.";
+            }
+            return;
+          }
+          dataPassFailCount = 0;
+          const cb = pendingDataAction;
+          closeDataPassModal();
+          if (cb) cb();
+        } else if (dataPassMode === "setup") {
+          const p1 = $("dpNew").value;
+          const p2 = $("dpConfirm").value;
+          if (p1.length < 4) { errEl.textContent = "Mật khẩu phải có ít nhất 4 ký tự."; return; }
+          if (p1 !== p2) { errEl.textContent = "Hai lần nhập mật khẩu chưa khớp."; return; }
+          const salt = genSalt();
+          const hash = await hashDataPass(p1, salt);
+          state.coop.dataPassSalt = salt;
+          state.coop.dataPassHash = hash;
+          const cb = pendingDataAction;
+          commitState();
+          closeDataPassModal();
+          toast("Đã lưu mật khẩu bảo vệ dữ liệu.");
+          if (cb) cb();
+        } else if (dataPassMode === "change") {
+          const cur = $("dpCurrent").value;
+          const p1 = $("dpNew").value;
+          const p2 = $("dpConfirm").value;
+          if (!cur) { errEl.textContent = "Vui lòng nhập mật khẩu hiện tại."; return; }
+          const ok = await verifyCurrentDataPass(cur);
+          if (!ok) {
+            dataPassFailCount += 1;
+            if (dataPassFailCount >= 5) {
+              dataPassLockUntil = Date.now() + 15000;
+              dataPassFailCount = 0;
+              errEl.textContent = "Sai mật khẩu 5 lần — vui lòng chờ 15 giây.";
+            } else {
+              errEl.textContent = "Mật khẩu hiện tại không đúng.";
+            }
+            return;
+          }
+          if (p1.length < 4) { errEl.textContent = "Mật khẩu mới phải có ít nhất 4 ký tự."; return; }
+          if (p1 !== p2) { errEl.textContent = "Hai lần nhập mật khẩu mới chưa khớp."; return; }
+          dataPassFailCount = 0;
+          const salt = genSalt();
+          const hash = await hashDataPass(p1, salt);
+          state.coop.dataPassSalt = salt;
+          state.coop.dataPassHash = hash;
+          commitState();
+          closeDataPassModal();
+          toast("Đã cập nhật mật khẩu bảo vệ dữ liệu.");
+        } else if (dataPassMode === "recover") {
+          if (!fbUser || cfg.disabled) { errEl.textContent = "Chưa đăng nhập Firebase để xác minh."; return; }
+          const fbPass = $("dpFbPass").value;
+          if (!fbPass) { errEl.textContent = "Vui lòng nhập mật khẩu Firebase."; return; }
+          try {
+            const cred = EmailAuthProvider.credential(fbUser.email, fbPass);
+            await reauthenticateWithCredential(fbUser, cred);
+          } catch (fbErr) {
+            const map = {
+              "auth/invalid-credential": "Mật khẩu Firebase không đúng.",
+              "auth/wrong-password": "Mật khẩu Firebase không đúng.",
+              "auth/too-many-requests": "Thử sai quá nhiều lần, vui lòng chờ vài phút.",
+              "auth/network-request-failed": "Lỗi kết nối mạng."
+            };
+            errEl.textContent = map[fbErr.code] || ("Không xác thực được Firebase: " + (fbErr.code || fbErr.message));
+            return;
+          }
+          dataPassFailCount = 0;
+          const savedLabel = pendingActionLabel;
+          const savedCb = pendingDataAction;
+          toast("Xác thực Firebase thành công — hãy tạo mật khẩu mới.");
+          openDataPassModal("setup", savedLabel, savedCb);
+        }
+      } catch (err) {
+        errEl.textContent = err.message || "Có lỗi khi xử lý mật khẩu.";
+      } finally {
+        submitBtn.disabled = false;
       }
     });
 
@@ -2346,11 +2677,12 @@
       toast("Đã xóa giao dịch.");
     };
 
-    // Coop Settings & Firebase
+    // Coop Settings & Firebase (preserve dataPassHash & dataPassSalt!)
     $("coopForm").addEventListener("submit", (e) => {
       e.preventDefault();
       if (role !== "owner") return;
       state.coop = {
+        ...state.coop,
         name: $("cName").value.trim() || "Chuồng gà đẻ",
         breed: $("cBreed").value.trim(),
         initialFlock: Math.max(1, num($("cInitFlock").value)),
@@ -2419,7 +2751,7 @@
       toast("Đã chuyển về chế độ Nội bộ.");
     });
 
-    // Export CSV / Print / Backup / Restore / Push / Reset
+    // Export CSV / Print
     $("exportCsvBtn").addEventListener("click", () => {
       const L = computeLedger();
       const rows = [["Ngày", "Gà chết", "Gà loại", "Cám trộn (kg)", "Định mức (g/con)", "Trứng đạt (quả)", "Tỷ lệ đẻ (%)", "Trứng dập", "Giá cám TB (đ/kg)", "Tiền cám (đ)", "Ghi chú"]];
@@ -2438,23 +2770,44 @@
     });
     $("printBtn").addEventListener("click", () => window.print());
 
+    // ==================== 4 PASSWORD-PROTECTED DATA BUTTONS ====================
     $("backupBtn").addEventListener("click", () => {
-      const a = document.createElement("a");
-      a.href = URL.createObjectURL(new Blob([JSON.stringify(state, null, 2)], { type: "application/json" }));
-      a.download = `sao_luu_cam_tu_tron_${todayStr()}.json`;
-      a.click();
-      toast("Đã tải file sao lưu JSON.");
+      requireDataPass("Tải file sao lưu (.json)", () => {
+        const a = document.createElement("a");
+        a.href = URL.createObjectURL(new Blob([JSON.stringify(state, null, 2)], { type: "application/json" }));
+        a.download = `sao_luu_cam_tu_tron_${todayStr()}.json`;
+        a.click();
+        toast("Đã tải file sao lưu JSON.");
+      });
+    });
+
+    $("restoreBtn").addEventListener("click", () => {
+      requireDataPass("Khôi phục dữ liệu từ file (.json)", () => {
+        $("restoreInput").value = "";
+        $("restoreFileModal").classList.remove("hidden");
+      });
     });
 
     $("restoreInput").addEventListener("change", (e) => {
       const f = e.target.files?.[0];
+      $("restoreFileModal").classList.add("hidden");
       if (!f) return;
       const r = new FileReader();
       r.onload = () => {
         try {
           const p = JSON.parse(r.result);
           if (!p.coop || !Array.isArray(p.dailyLogs)) throw new Error("Cấu trúc file không khớp.");
+          const keepPin = state.coop.ownerPin || "";
+          const keepHash = state.coop.dataPassHash || "";
+          const keepSalt = state.coop.dataPassSalt || "";
           state = { ...defaultState(), ...p, coop: { ...defaultState().coop, ...p.coop } };
+          if (!state.coop.dataPassHash && keepHash) {
+            state.coop.dataPassHash = keepHash;
+            state.coop.dataPassSalt = keepSalt;
+          }
+          if (!state.coop.ownerPin && keepPin) {
+            state.coop.ownerPin = keepPin;
+          }
           commitState();
           toast("Đã khôi phục dữ liệu từ file JSON.");
         } catch (err) {
@@ -2466,14 +2819,27 @@
     });
 
     $("pushCloudBtn").addEventListener("click", () => {
-      if (confirm("Ghi đè dữ liệu hiện tại trên máy này lên Firebase (coopId: " + cfg.coopId + ")?")) pushCloud(false);
+      requireDataPass("Đẩy dữ liệu máy lên Firebase", () => {
+        if (!fbDb || !fbUser) { toast("Chưa đăng nhập Firebase."); return; }
+        if (confirm("Ghi đè dữ liệu hiện tại trên máy này lên Firebase (coopId: " + cfg.coopId + ")?")) {
+          pushCloud(false);
+        }
+      });
     });
 
     $("resetBtn").addEventListener("click", () => {
-      if (!confirm("Xóa toàn bộ nhật ký, phiếu nhập, mẻ trộn và giao dịch trên máy để nhập lại từ đầu? (Nên tải file sao lưu trước!)")) return;
-      state = defaultState();
-      commitState();
-      toast("Đã xóa trắng dữ liệu.");
+      requireDataPass("Xóa trắng dữ liệu nhập lại", () => {
+        if (!confirm("Xóa toàn bộ nhật ký, phiếu nhập, mẻ trộn và giao dịch trên máy để nhập lại từ đầu? (Nên tải file sao lưu trước!)")) return;
+        const keepPin = state.coop.ownerPin || "";
+        const keepHash = state.coop.dataPassHash || "";
+        const keepSalt = state.coop.dataPassSalt || "";
+        state = defaultState();
+        state.coop.ownerPin = keepPin;
+        state.coop.dataPassHash = keepHash;
+        state.coop.dataPassSalt = keepSalt;
+        commitState();
+        toast("Đã xóa trắng dữ liệu (giữ nguyên mật khẩu bảo vệ).");
+      });
     });
 
     // Boot
