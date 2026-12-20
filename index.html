@@ -4,7 +4,7 @@
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0" />
   <title>Quản Lý Trại Gà Đẻ – Cám Tự Trộn</title>
-  <script src="https://cdn.jsdelivr.net/npm/chart.js@4.5.1/dist/chart.umd.min.js"></script>
+  <script src="https://cdn.jsdelivr.net/npm/chart.js@4.6.3/dist/chart.umd.min.js"></script>
   <style>
     :root {
       --green-900: #14532d;
@@ -118,6 +118,19 @@
     textarea { min-height: 70px; resize: vertical; }
     .hint { font-size: 11.5px; color: var(--muted); }
 
+    /* Quick-add box inside Purchase card */
+    .quick-add-box {
+      margin-top: 16px;
+      padding: 14px;
+      border-radius: 12px;
+      border: 1.5px dashed #86efac;
+      background: #f0fdf4;
+    }
+    .quick-add-title { font-size: 13px; font-weight: 700; color: var(--green-900); margin: 0 0 8px; }
+    .quick-add-grid { display: grid; grid-template-columns: 2fr 1fr auto; gap: 8px; align-items: end; }
+    .ing-pick-row { display: flex; gap: 6px; align-items: stretch; }
+    .ing-pick-row select { flex: 1; min-width: 0; }
+
     /* Buttons */
     .btn-row { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; margin-top: 12px; }
     .btn {
@@ -128,6 +141,8 @@
     .btn-primary:hover { background: var(--green-900); }
     .btn-outline { background: #fff; color: #1f2937; border-color: #d1d5db; }
     .btn-outline:hover { background: #f3f4f6; }
+    .btn-green-soft { background: #dcfce7; color: var(--green-900); border-color: #86efac; }
+    .btn-green-soft:hover { background: #bbf7d0; }
     .btn-amber { background: #d97706; color: #fff; }
     .btn-amber:hover { background: #b45309; }
     .btn-danger { background: #fee2e2; color: #b91c1c; border-color: #fecaca; }
@@ -154,6 +169,8 @@
     /* Mix rows */
     .mix-row { display: grid; grid-template-columns: 1.5fr 1fr 1fr auto; gap: 8px; align-items: center; padding: 7px 0; border-bottom: 1px dashed #e5e7eb; }
     .mix-row-head { font-size: 11.5px; font-weight: 700; color: var(--muted); border-bottom: 1px solid #e5e7eb; }
+    .mix-qty-wrap { display: flex; align-items: center; gap: 5px; }
+    .mix-qty-wrap span.u { font-size: 12px; color: var(--muted); font-weight: 600; min-width: 28px; }
     .mix-summary-box { background: #f0fdf4; border: 1px solid #bbf7d0; border-radius: 10px; padding: 12px; margin-top: 12px; display: flex; flex-wrap: wrap; gap: 16px; justify-content: space-between; font-size: 13px; }
 
     /* Modal */
@@ -162,7 +179,7 @@
     .modal h3 { margin: 0 0 6px; font-size: 17px; }
 
     /* Toast */
-    .toast { position: fixed; bottom: 82px; left: 50%; transform: translateX(-50%); background: #111827; color: #fff; padding: 10px 18px; border-radius: 999px; font-size: 13px; font-weight: 600; z-index: 120; box-shadow: 0 8px 24px rgba(0,0,0,0.25); opacity: 0; pointer-events: none; transition: opacity 0.25s; }
+    .toast { position: fixed; bottom: 82px; left: 50%; transform: translateX(-50%); background: #111827; color: #fff; padding: 10px 18px; border-radius: 999px; font-size: 13px; font-weight: 600; z-index: 120; box-shadow: 0 8px 24px rgba(0,0,0,0.25); opacity: 0; pointer-events: none; transition: opacity 0.25s; max-width: 92vw; text-align: center; }
     .toast.show { opacity: 1; }
 
     @media (max-width: 900px) {
@@ -176,20 +193,35 @@
       .mobile-nav { display: block; }
       .brand-title { font-size: 15px; max-width: 72vw; }
       .topbar { padding: 10px 12px; }
-      .form-grid, .form-grid.cols-3, .form-grid.cols-2 { grid-template-columns: 1fr; }
+      .form-grid, .form-grid.cols-3, .form-grid.cols-2, .quick-add-grid { grid-template-columns: 1fr; }
       .field.span-2 { grid-column: span 1; }
       .mix-row { grid-template-columns: 1.2fr 1fr auto; }
       .mix-row .stock-hint { grid-column: 1 / -1; font-size: 11.5px; }
       .kpi-val { font-size: 20px; }
     }
     @media print {
-      .topbar, .navwrap, .mobile-nav, .btn-row, .no-print, .subtabs, form { display: none !important; }
+      .topbar, .navwrap, .mobile-nav, .btn-row, .no-print, .subtabs, form, .quick-add-box { display: none !important; }
       body { background: #fff; padding: 0; }
       .card, .kpi { box-shadow: none; border: 1px solid #d1d5db; break-inside: avoid; }
     }
   </style>
 </head>
 <body>
+
+  <!-- Shared Unit Suggestions -->
+  <datalist id="unitList">
+    <option value="kg"></option>
+    <option value="lít"></option>
+    <option value="g"></option>
+    <option value="chai"></option>
+    <option value="lọ"></option>
+    <option value="gói"></option>
+    <option value="can"></option>
+    <option value="hộp"></option>
+    <option value="bao"></option>
+    <option value="bình"></option>
+    <option value="viên"></option>
+  </datalist>
 
   <!-- TOP HEADER -->
   <header class="topbar">
@@ -310,8 +342,8 @@
       <div class="card">
         <div class="card-header">
           <div>
-            <h3 class="card-title">Tóm tắt tồn kho nguyên liệu chính</h3>
-            <p class="card-sub">Theo dõi nhanh nguyên liệu làm cám tự trộn để chủ động đặt hàng</p>
+            <h3 class="card-title">Tóm tắt tồn kho nguyên liệu &amp; phụ gia</h3>
+            <p class="card-sub">Theo dõi nhanh nguyên liệu, dầu ăn, thuốc bổ... để chủ động đặt hàng</p>
           </div>
           <button class="btn btn-outline btn-sm no-print" data-goto-feed="stock">Mở kho chi tiết</button>
         </div>
@@ -319,10 +351,10 @@
           <table>
             <thead>
               <tr>
-                <th>Nguyên liệu</th>
-                <th class="num">Tồn kho (kg)</th>
-                <th class="num">Ngưỡng báo (kg)</th>
-                <th class="num owner-only">Giá TB (đ/kg)</th>
+                <th>Nguyên liệu / Vật tư</th>
+                <th class="num">Tồn kho</th>
+                <th class="num">Ngưỡng báo</th>
+                <th class="num owner-only">Giá TB</th>
                 <th>Trạng thái</th>
               </tr>
             </thead>
@@ -365,7 +397,7 @@
               <input type="number" id="dTrays" min="0" step="1" value="0" />
             </div>
             <div class="field">
-              <label for="dLoose">Trứng đạt – quả lẻ</label>
+              <label for="dLoose">Trứng đạt – quả lẻ (0–29)</label>
               <input type="number" id="dLoose" min="0" step="1" value="0" />
             </div>
             <div class="field">
@@ -443,7 +475,7 @@
         <div class="card">
           <div class="card-header">
             <div>
-              <h2 class="card-title">Kho nguyên liệu tự trộn</h2>
+              <h2 class="card-title">Kho nguyên liệu, dầu ăn &amp; phụ gia</h2>
               <p class="card-sub">Giá bình quân gia quyền tự cập nhật theo các phiếu đã có đơn giá</p>
             </div>
             <button class="btn btn-primary btn-sm owner-only no-print" id="openAddIngBtn">+ Thêm nguyên liệu</button>
@@ -452,10 +484,10 @@
             <table>
               <thead>
                 <tr>
-                  <th>Tên nguyên liệu</th>
-                  <th class="num">Tồn kho (kg)</th>
-                  <th class="num">Ngưỡng báo (kg)</th>
-                  <th class="num owner-only">Giá TB (đ/kg)</th>
+                  <th>Tên nguyên liệu / Vật tư</th>
+                  <th class="num">Tồn kho</th>
+                  <th class="num">Ngưỡng báo</th>
+                  <th class="num owner-only">Giá TB</th>
                   <th class="num owner-only">Giá trị tồn (đ)</th>
                   <th>Trạng thái</th>
                   <th class="owner-only no-print">Sửa / Xóa</th>
@@ -473,8 +505,8 @@
           <div class="card-header">
             <div>
               <h2 class="card-title" id="purFormTitle">Nhập kho nguyên liệu</h2>
-              <p class="card-sub worker-only hidden">Công nhân chỉ nhập số kg thực nhận — Chủ trại sẽ cập nhật đơn giá hóa đơn sau.</p>
-              <p class="card-sub owner-only">Điền Đơn giá (đ/kg) hoặc Tổng tiền phiếu (đ), app tự tính ô còn lại.</p>
+              <p class="card-sub worker-only hidden">Công nhân chỉ nhập số lượng thực nhận — Chủ trại sẽ cập nhật đơn giá hóa đơn sau.</p>
+              <p class="card-sub owner-only">Điền Đơn giá hoặc Tổng tiền phiếu (đ), app tự tính ô còn lại.</p>
             </div>
           </div>
           <form id="purchaseForm">
@@ -486,26 +518,29 @@
               </div>
               <div class="field">
                 <label for="pIngId">Nguyên liệu *</label>
-                <select id="pIngId" required></select>
+                <div class="ing-pick-row">
+                  <select id="pIngId" required></select>
+                  <button type="button" class="btn btn-green-soft btn-sm no-print" id="focusQuickAddBtn" title="Thêm nhanh loại mới" style="white-space:nowrap">+ Thêm mới</button>
+                </div>
               </div>
               <div class="field">
-                <label for="pQtyKg">Tổng khối lượng nhập (kg) *</label>
+                <label for="pQtyKg" id="pQtyLabel">Tổng khối lượng nhập (kg) *</label>
                 <input type="number" id="pQtyKg" min="0.01" step="0.01" placeholder="VD: 1000" required />
               </div>
               <div class="field">
-                <label for="pBagCalc">Tính nhanh từ số bao × kg/bao</label>
+                <label id="pBagCalcLabel">Tính nhanh từ số bao × kg/bao</label>
                 <div style="display:flex;gap:6px">
                   <input type="number" id="pBags" min="0" step="1" placeholder="Số bao" />
                   <input type="number" id="pKgPerBag" min="0" step="0.5" placeholder="kg/bao" value="50" />
                 </div>
               </div>
               <div class="field owner-only">
-                <label for="pUnitPrice">Đơn giá (đ/kg)</label>
+                <label for="pUnitPrice" id="pUnitPriceLabel">Đơn giá (đ/kg)</label>
                 <input type="number" id="pUnitPrice" min="0" step="1" placeholder="Để trống nếu chờ giá" />
               </div>
               <div class="field owner-only">
                 <label for="pTotalMoney">Tổng tiền phiếu (đ)</label>
-                <input type="number" id="pTotalMoney" min="0" step="100" placeholder="Tự chia ra đ/kg" />
+                <input type="number" id="pTotalMoney" min="0" step="100" placeholder="Tự chia ra đơn giá" />
               </div>
               <div class="field owner-only">
                 <label for="pSupplier">Nhà cung cấp</label>
@@ -521,6 +556,25 @@
               <button type="button" class="btn btn-outline hidden" id="pCancelBtn">Hủy sửa</button>
             </div>
           </form>
+
+          <!-- QUICK ADD ANY INGREDIENT / SUPPLEMENT BOX (outside purchaseForm!) -->
+          <div class="quick-add-box no-print" id="quickAddBox">
+            <div class="quick-add-title">+ Chưa có trong danh sách? Thêm nhanh nguyên liệu, dầu ăn, thuốc bổ...</div>
+            <form id="quickIngForm">
+              <div class="quick-add-grid">
+                <div class="field">
+                  <label for="quickIngName">Tên loại muốn thêm</label>
+                  <input type="text" id="quickIngName" placeholder="VD: Dầu ăn, Thuốc bổ gan, Men tiêu hóa..." required />
+                </div>
+                <div class="field">
+                  <label for="quickIngUnit">Đơn vị tính (chọn hoặc tự gõ)</label>
+                  <input type="text" id="quickIngUnit" list="unitList" value="kg" placeholder="kg, lít, chai, gói..." />
+                </div>
+                <button type="submit" class="btn btn-primary" id="quickIngSubmitBtn" style="height:37px;white-space:nowrap">+ Thêm &amp; Chọn</button>
+              </div>
+              <div class="hint" style="margin-top:6px">Thêm xong sẽ tự hiện trong danh sách <strong>Nguyên liệu *</strong> ở trên và đồng bộ lên các máy khác (Chủ trại có thể chỉnh ngưỡng cảnh báo hoặc sửa/xóa ở mục <strong>Tồn kho</strong>).</div>
+            </form>
+          </div>
         </div>
 
         <div class="card">
@@ -539,7 +593,7 @@
                 <tr>
                   <th>Ngày</th>
                   <th>Nguyên liệu</th>
-                  <th class="num">Khối lượng</th>
+                  <th class="num">Số lượng</th>
                   <th class="num owner-only">Đơn giá</th>
                   <th class="num owner-only">Thành tiền</th>
                   <th class="owner-only">NCC</th>
@@ -582,15 +636,15 @@
               </div>
               <div class="field">
                 <label for="mActualOutKg">Sản lượng thực thu (kg)</label>
-                <input type="number" id="mActualOutKg" min="0" step="0.1" placeholder="Mặc định = tổng đầu vào" />
+                <input type="number" id="mActualOutKg" min="0" step="0.1" placeholder="Mặc định = tổng kg đầu vào" />
                 <span class="hint">Để trống nếu không hao hụt</span>
               </div>
             </div>
 
             <div style="margin-top:14px">
               <div class="mix-row mix-row-head">
-                <div>Nguyên liệu</div>
-                <div>Khối lượng cân (kg)</div>
+                <div>Nguyên liệu / Phụ gia</div>
+                <div>Số lượng dùng</div>
                 <div>Tồn hiện tại</div>
                 <div></div>
               </div>
@@ -646,7 +700,7 @@
           <div class="card-header">
             <div>
               <h2 class="card-title" id="fFormTitle">Tạo / Sửa công thức trộn cám</h2>
-              <p class="card-sub">Nhập đúng số <strong>kg cho 1 mẻ chuẩn</strong> theo công thức thực tế của trại — app tự tính % và dự toán giá/kg.</p>
+              <p class="card-sub">Nhập đúng số lượng cho <strong>1 mẻ chuẩn</strong> theo công thức thực tế của trại — app tự tính % (các món kg/g) và dự toán giá/kg.</p>
             </div>
           </div>
           <form id="formulaForm">
@@ -656,8 +710,8 @@
               <input type="text" id="fName" placeholder="VD: Gà đẻ giai đoạn 1" required />
             </div>
             <div class="mix-row mix-row-head">
-              <div>Nguyên liệu</div>
-              <div>Số kg / mẻ chuẩn</div>
+              <div>Nguyên liệu / Phụ gia</div>
+              <div>Số lượng / mẻ chuẩn</div>
               <div>Tỷ lệ %</div>
               <div></div>
             </div>
@@ -693,7 +747,7 @@
         <div class="kpi red">
           <div class="kpi-label">Chi phí khác tháng</div>
           <div class="kpi-val" id="finOtherExp">0 đ</div>
-          <div class="kpi-sub">Thuốc, điện, nước, công ngoài</div>
+          <div class="kpi-sub">Thuốc ngoài trộn, điện, nước, công</div>
         </div>
         <div class="kpi blue">
           <div class="kpi-label">Lãi / Lỗ gộp tháng</div>
@@ -703,7 +757,7 @@
       </div>
 
       <div class="alert amber">
-        <span>Lưu ý kế toán: Không nhập lại tiền mua bắp/đậu nành/phụ gia vào mục <strong>Chi phí khác</strong> bên dưới để tránh cộng trùng (giá nguyên liệu đã tự động đi vào <strong>Chi phí cám đã ăn</strong> qua từng mẻ trộn).</span>
+        <span>Lưu ý kế toán: Không nhập lại tiền mua các món đã đưa vào <strong>Kho nguyên liệu &amp; Trộn</strong> vào mục <strong>Chi phí khác</strong> bên dưới để tránh cộng trùng (giá nguyên liệu đã tự động đi vào <strong>Chi phí cám đã ăn</strong> qua từng mẻ trộn).</span>
       </div>
 
       <div class="card">
@@ -923,19 +977,24 @@
     </div>
   </div>
 
-  <!-- INGREDIENT MODAL -->
+  <!-- INGREDIENT MODAL (OWNER FULL EDIT/ADD) -->
   <div class="modal-bg hidden" id="ingModal">
     <div class="modal">
       <h3 id="ingModalTitle">Thêm nguyên liệu</h3>
       <form id="ingForm" style="margin-top:10px">
         <input type="hidden" id="ingEditId" />
         <div class="field" style="margin-bottom:10px">
-          <label for="ingName">Tên nguyên liệu *</label>
-          <input type="text" id="ingName" placeholder="VD: Dầu ăn, Lysine, MCP..." required />
+          <label for="ingName">Tên nguyên liệu / phụ gia / thuốc bổ *</label>
+          <input type="text" id="ingName" placeholder="VD: Dầu ăn, Thuốc bổ, Lysine..." required />
+        </div>
+        <div class="field" style="margin-bottom:10px">
+          <label for="ingUnit">Đơn vị tính</label>
+          <input type="text" id="ingUnit" list="unitList" value="kg" placeholder="kg, lít, chai, gói..." />
         </div>
         <div class="field">
-          <label for="ingLowKg">Ngưỡng cảnh báo sắp hết (kg)</label>
-          <input type="number" id="ingLowKg" min="0" step="1" value="100" />
+          <label for="ingLowKg">Ngưỡng cảnh báo sắp hết (theo đơn vị trên)</label>
+          <input type="number" id="ingLowKg" min="0" step="0.5" value="0" />
+          <span class="hint">Để 0 nếu không cần cảnh báo sắp hết.</span>
         </div>
         <div class="btn-row" style="justify-content:flex-end">
           <button type="button" class="btn btn-outline" id="ingCancelBtn">Đóng</button>
@@ -955,6 +1014,7 @@
     const STORAGE_KEY = "traiganuilua_camtron_v1";
     const CFG_KEY = "traiganuilua_camtron_cfg_v1";
     const ROLE_KEY = "traiganuilua_camtron_role_v1";
+    const ADD_NEW_VAL = "__ADD_NEW__";
 
     const DEFAULT_FIREBASE_CONFIG = {
       apiKey: "AIzaSyC2hsvl7AjmeUOzER5tibcLcfVBk_x9fwg",
@@ -987,12 +1047,12 @@
     const esc = (s) => String(s ?? "").replace(/[&<>"']/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]));
 
     const DEFAULT_INGREDIENTS = [
-      { id: "bap", name: "Bắp (Ngô)", lowKg: 500 },
-      { id: "dau-nanh", name: "Đậu nành / Khô đậu nành", lowKg: 300 },
-      { id: "cam-gao", name: "Cám gạo", lowKg: 200 },
-      { id: "gao", name: "Gạo / Gạo tấm", lowKg: 200 },
-      { id: "bot-da", name: "Bột đá / Đá vôi", lowKg: 150 },
-      { id: "premix", name: "Premix / Phụ gia", lowKg: 20 }
+      { id: "bap", name: "Bắp (Ngô)", unit: "kg", lowKg: 500 },
+      { id: "dau-nanh", name: "Đậu nành / Khô đậu nành", unit: "kg", lowKg: 300 },
+      { id: "cam-gao", name: "Cám gạo", unit: "kg", lowKg: 200 },
+      { id: "gao", name: "Gạo / Gạo tấm", unit: "kg", lowKg: 200 },
+      { id: "bot-da", name: "Bột đá / Đá vôi", unit: "kg", lowKg: 150 },
+      { id: "premix", name: "Premix / Phụ gia", unit: "kg", lowKg: 20 }
     ];
 
     function defaultState() {
@@ -1014,7 +1074,7 @@
         formulas: [
           {
             id: "ct-default",
-            name: "Công thức mặc định (anh sửa kg thực tế)",
+            name: "Công thức mặc định (anh sửa số lượng thực tế)",
             items: DEFAULT_INGREDIENTS.map((x) => ({ ingredientId: x.id, kg: 0 }))
           }
         ],
@@ -1051,12 +1111,12 @@
     let selectedMonth = todayStr().slice(0, 7);
     let mixDraftItems = [];
     let formulaDraftItems = [];
+    let lastValidPIngId = "";
     let layChartObj = null;
     let feedChartObj = null;
 
     // Firebase runtime
     let fbApp = null, fbAuth = null, fbDb = null, fbUser = null, unsubSnap = null;
-    let syncMode = "local"; // "online" | "signed_out" | "local"
     let saveTimer = null;
 
     const $ = (id) => document.getElementById(id);
@@ -1066,12 +1126,30 @@
       el.textContent = msg;
       el.classList.add("show");
       clearTimeout(el._t);
-      el._t = setTimeout(() => el.classList.remove("show"), 2600);
+      el._t = setTimeout(() => el.classList.remove("show"), 2800);
     }
 
+    function ingObj(id) {
+      return state.ingredients.find((x) => x.id === id) || null;
+    }
     function ingName(id) {
-      const f = state.ingredients.find((x) => x.id === id);
+      const f = ingObj(id);
       return f ? f.name : "(Đã xóa)";
+    }
+    function ingUnit(id) {
+      const f = ingObj(id);
+      return (f && f.unit && String(f.unit).trim()) ? String(f.unit).trim() : "kg";
+    }
+    function isMassUnit(unit) {
+      const u = String(unit || "kg").trim().toLowerCase();
+      return u === "kg" || u === "ký" || u === "kí" || u === "g" || u === "gram" || u === "gr";
+    }
+    function massKgOfItem(qty, unit) {
+      const q = num(qty);
+      const u = String(unit || "kg").trim().toLowerCase();
+      if (u === "kg" || u === "ký" || u === "kí") return q;
+      if (u === "g" || u === "gram" || u === "gr") return q / 1000;
+      return 0;
     }
 
     function canEditRecord(recDate) {
@@ -1113,21 +1191,18 @@
       const logoutBtn = $("fbLogoutBtn");
       const loginForm = $("fbLoginForm");
       if (cfg.disabled) {
-        syncMode = "local";
         dot.className = "dot warn";
         txt.textContent = "Nội bộ";
         info.textContent = "Đang tắt kết nối (Nội bộ)";
         logoutBtn.classList.add("hidden");
         loginForm.classList.remove("hidden");
       } else if (fbUser) {
-        syncMode = "online";
         dot.className = "dot online";
         txt.textContent = "Online";
         info.textContent = `Đã đăng nhập: ${fbUser.email}`;
         logoutBtn.classList.remove("hidden");
         loginForm.classList.add("hidden");
       } else {
-        syncMode = "signed_out";
         dot.className = "dot warn";
         txt.textContent = "Chưa ĐN";
         info.textContent = "Chưa đăng nhập";
@@ -1185,7 +1260,8 @@
     function computeLedger() {
       const ingMap = {};
       state.ingredients.forEach((ing) => {
-        ingMap[ing.id] = { id: ing.id, name: ing.name, lowKg: num(ing.lowKg), qtyKg: 0, poolQty: 0, poolVal: 0, avgPrice: 0, pendingCount: 0 };
+        const u = (ing.unit && String(ing.unit).trim()) ? String(ing.unit).trim() : "kg";
+        ingMap[ing.id] = { id: ing.id, name: ing.name, unit: u, lowKg: num(ing.lowKg), qtyKg: 0, poolQty: 0, poolVal: 0, avgPrice: 0, pendingCount: 0 };
       });
 
       const events = [];
@@ -1221,12 +1297,16 @@
         } else if (ev.kind === "mix") {
           const m = ev.data;
           let inKg = 0, ingCost = 0;
+          const otherParts = [];
           (m.items || []).forEach((it) => {
             const q = num(it.qtyKg);
             if (q <= 0) return;
-            inKg += q;
             const slot = ingMap[it.ingredientId];
             if (!slot) return;
+            const mk = massKgOfItem(q, slot.unit);
+            if (mk > 0) inKg += mk;
+            else otherParts.push(`${fmtNum(q, 1)} ${slot.unit} ${slot.name}`);
+
             const u = slot.poolQty > 0 ? slot.poolVal / slot.poolQty : slot.avgPrice;
             const c = q * u;
             ingCost += c;
@@ -1240,12 +1320,16 @@
           const totalCost = ingCost + extra;
           const costPerKg = outKg > 0 ? totalCost / outKg : 0;
           const lossKg = Math.max(0, inKg - outKg);
-          mixCalc[m.id] = { inKg, outKg, lossKg, lossPct: inKg > 0 ? (lossKg / inKg) * 100 : 0, ingCost, extra, totalCost, costPerKg };
+          mixCalc[m.id] = { inKg, outKg, lossKg, lossPct: inKg > 0 ? (lossKg / inKg) * 100 : 0, ingCost, extra, totalCost, costPerKg, otherParts };
 
-          mixStockKg += outKg;
-          mixPoolQty = Math.max(0, mixPoolQty) + outKg;
-          mixPoolVal = Math.max(0, mixPoolVal) + totalCost;
-          mixAvgPrice = mixPoolQty > 0 ? mixPoolVal / mixPoolQty : costPerKg;
+          if (outKg > 0 || totalCost > 0) {
+            mixStockKg += outKg;
+            if (outKg > 0) {
+              mixPoolQty = Math.max(0, mixPoolQty) + outKg;
+              mixPoolVal = Math.max(0, mixPoolVal) + totalCost;
+              mixAvgPrice = mixPoolQty > 0 ? mixPoolVal / mixPoolQty : costPerKg;
+            }
+          }
         } else if (ev.kind === "daily") {
           const d = ev.data;
           const hensStart = runningFlock;
@@ -1282,7 +1366,6 @@
         .filter((x) => x.type === "sale_egg")
         .reduce((s, x) => s + (x.unit === "vỉ" ? num(x.qty) * 30 : num(x.qty)), 0);
 
-      // Estimate avg daily feed usage (last 7 logged days)
       const sortedLogs = [...state.dailyLogs].sort((a, b) => b.date.localeCompare(a.date)).slice(0, 7);
       const avgDailyFeedKg = sortedLogs.length ? sortedLogs.reduce((s, d) => s + num(d.feedKg), 0) / sortedLogs.length : 0;
 
@@ -1330,6 +1413,19 @@
       document.querySelectorAll(".subtab").forEach((b) => b.classList.toggle("active", b.dataset.sub === sub));
     }
 
+    function updatePurchaseUnitLabels() {
+      const id = $("pIngId").value;
+      if (!id || id === ADD_NEW_VAL) return;
+      lastValidPIngId = id;
+      const u = ingUnit(id);
+      const isKg = u.toLowerCase() === "kg";
+      $("pQtyLabel").textContent = `Tổng số lượng nhập (${u}) *`;
+      $("pQtyKg").placeholder = isKg ? "VD: 1000" : "VD: 20";
+      $("pBagCalcLabel").textContent = isKg ? "Tính nhanh từ số bao × kg/bao" : `Tính nhanh: số bao/lô × ${u}/bao`;
+      $("pKgPerBag").placeholder = `${u}/bao`;
+      $("pUnitPriceLabel").textContent = `Đơn giá (đ/${u})`;
+    }
+
     // ==================== RENDER FUNCTIONS ====================
     function renderHeader() {
       const L = computeLedger();
@@ -1375,14 +1471,13 @@
       $("ovCrackedRate").textContent = `${fmtNum(crackedPct, 2)}%`;
       $("ovCrackedCnt").textContent = `${fmtNum(crackedM)} quả dập/vỏ mềm`;
 
-      // Alerts
       const alerts = [];
       if (L.mixStockKg <= 0) {
         alerts.push(`<div class="alert red"><span>Cảnh báo cám trộn: Tồn kho cám trộn đang bằng 0 hoặc âm (${fmtNum(L.mixStockKg, 1)} kg). Cần trộn mẻ cám mới!</span><button class="btn btn-primary btn-sm no-print" onclick="window._gotoFeed('mix')">Trộn cám ngay</button></div>`);
       } else if (L.avgDailyFeedKg > 0 && L.mixDaysLeft <= num(state.coop.lowFeedDays)) {
         alerts.push(`<div class="alert amber"><span>Cám trộn thành phẩm sắp hết (~${fmtNum(L.mixDaysLeft, 1)} ngày ăn). Hãy chuẩn bị trộn thêm!</span></div>`);
       }
-      const lowIngs = Object.values(L.ingMap).filter((x) => x.qtyKg <= x.lowKg);
+      const lowIngs = Object.values(L.ingMap).filter((x) => x.lowKg > 0 && x.qtyKg <= x.lowKg);
       if (lowIngs.length) {
         alerts.push(`<div class="alert amber"><span>Nguyên liệu sắp hết: ${lowIngs.map((x) => esc(x.name)).join(", ")}.</span><button class="btn btn-outline btn-sm no-print" onclick="window._gotoFeed('purchase')">Nhập thêm</button></div>`);
       }
@@ -1392,12 +1487,20 @@
       $("overviewAlerts").innerHTML = alerts.join("");
 
       $("ovIngTable").innerHTML = Object.values(L.ingMap).map((x) => {
-        const badge = x.qtyKg <= 0 ? `<span class="badge bad">Hết / Âm</span>` : x.qtyKg <= x.lowKg ? `<span class="badge warn">Sắp hết</span>` : `<span class="badge ok">Ổn định</span>`;
+        const badge = x.qtyKg <= 0 && x.lowKg > 0
+          ? `<span class="badge bad">Hết / Âm</span>`
+          : x.qtyKg < 0
+            ? `<span class="badge bad">Âm kho</span>`
+            : (x.lowKg > 0 && x.qtyKg <= x.lowKg)
+              ? `<span class="badge warn">Sắp hết</span>`
+              : x.qtyKg === 0
+                ? `<span class="badge info">Chưa nhập</span>`
+                : `<span class="badge ok">Ổn định</span>`;
         return `<tr>
           <td><strong>${esc(x.name)}</strong></td>
-          <td class="num">${fmtNum(x.qtyKg, 1)}</td>
-          <td class="num">${fmtNum(x.lowKg)}</td>
-          <td class="num owner-only ${role === "owner" ? "" : "hidden"}">${fmtVnd(x.avgPrice)}</td>
+          <td class="num">${fmtNum(x.qtyKg, 1)} ${esc(x.unit)}</td>
+          <td class="num">${x.lowKg > 0 ? `${fmtNum(x.lowKg)} ${esc(x.unit)}` : "—"}</td>
+          <td class="num owner-only ${role === "owner" ? "" : "hidden"}">${fmtVnd(x.avgPrice)}/${esc(x.unit)}</td>
           <td>${badge}</td>
         </tr>`;
       }).join("") || `<tr><td colspan="5" class="empty-msg">Chưa có danh mục nguyên liệu.</td></tr>`;
@@ -1478,7 +1581,6 @@
     }
 
     function renderFeed(L) {
-      // Stock KPIs
       $("stkMixKg").textContent = `${fmtNum(L.mixStockKg, 1)} kg`;
       $("stkMixDays").textContent = `~${fmtNum(L.mixDaysLeft, 1)} ngày ăn`;
       $("stkMixPrice").textContent = `${fmtVnd(L.mixAvgPrice)}/kg`;
@@ -1490,12 +1592,20 @@
         ? `<div class="alert amber"><span>Có ${L.pendingPurchases} phiếu nhập nguyên liệu đang chờ cập nhật đơn giá.</span><button class="btn btn-outline btn-sm" onclick="window._gotoPendingPurchase()">Lọc xem ngay</button></div>` : "";
 
       $("ingStockTable").innerHTML = Object.values(L.ingMap).map((x) => {
-        const badge = x.qtyKg <= 0 ? `<span class="badge bad">Hết / Âm</span>` : x.qtyKg <= x.lowKg ? `<span class="badge warn">Sắp hết</span>` : `<span class="badge ok">Ổn định</span>`;
+        const badge = (x.qtyKg <= 0 && x.lowKg > 0)
+          ? `<span class="badge bad">Hết / Âm</span>`
+          : x.qtyKg < 0
+            ? `<span class="badge bad">Âm kho</span>`
+            : (x.lowKg > 0 && x.qtyKg <= x.lowKg)
+              ? `<span class="badge warn">Sắp hết</span>`
+              : x.qtyKg === 0
+                ? `<span class="badge info">Chưa nhập</span>`
+                : `<span class="badge ok">Ổn định</span>`;
         return `<tr>
           <td><strong>${esc(x.name)}</strong></td>
-          <td class="num">${fmtNum(x.qtyKg, 1)}</td>
-          <td class="num">${fmtNum(x.lowKg)}</td>
-          <td class="num owner-only ${role === "owner" ? "" : "hidden"}">${fmtVnd(x.avgPrice)}</td>
+          <td class="num">${fmtNum(x.qtyKg, 1)} ${esc(x.unit)}</td>
+          <td class="num">${x.lowKg > 0 ? `${fmtNum(x.lowKg)} ${esc(x.unit)}` : "—"}</td>
+          <td class="num owner-only ${role === "owner" ? "" : "hidden"}">${fmtVnd(x.avgPrice)}/${esc(x.unit)}</td>
           <td class="num owner-only ${role === "owner" ? "" : "hidden"}">${fmtVnd(Math.max(0, x.qtyKg) * x.avgPrice)}</td>
           <td>${badge}</td>
           <td class="owner-only no-print ${role === "owner" ? "" : "hidden"}" style="white-space:nowrap">
@@ -1505,17 +1615,20 @@
         </tr>`;
       }).join("");
 
-      // Populate ingredient dropdowns
-      const ingOpts = state.ingredients.map((i) => `<option value="${esc(i.id)}">${esc(i.name)}</option>`).join("");
+      const ingOpts = state.ingredients.map((i) => {
+        const u = (i.unit && String(i.unit).trim()) ? String(i.unit).trim() : "kg";
+        return `<option value="${esc(i.id)}">${esc(i.name)} (${esc(u)})</option>`;
+      }).join("");
       const curPIng = $("pIngId").value;
-      $("pIngId").innerHTML = ingOpts;
+      $("pIngId").innerHTML = ingOpts + `<option value="${ADD_NEW_VAL}">+ Thêm nguyên liệu mới...</option>`;
       if (state.ingredients.some((x) => x.id === curPIng)) $("pIngId").value = curPIng;
+      else if (state.ingredients.length) $("pIngId").value = state.ingredients[0].id;
+      updatePurchaseUnitLabels();
 
       const curFilter = $("pFilterIng").value;
       $("pFilterIng").innerHTML = `<option value="">Tất cả nguyên liệu</option>` + ingOpts;
       $("pFilterIng").value = curFilter;
 
-      // Purchases table
       const filterIng = $("pFilterIng").value;
       const filterPending = role === "owner" && $("pFilterPending").checked;
       const purRows = [...state.purchases]
@@ -1525,12 +1638,13 @@
       $("purchaseTable").innerHTML = purRows.map((p) => {
         const c = L.purCalc[p.id] || { total: 0, priced: false };
         const editable = canEditRecord(p.date);
-        const priceCell = c.priced ? `${fmtVnd(p.unitPrice)}/kg` : `<span class="badge warn">Chờ nhập giá</span>`;
+        const u = ingUnit(p.ingredientId);
+        const priceCell = c.priced ? `${fmtVnd(p.unitPrice)}/${esc(u)}` : `<span class="badge warn">Chờ nhập giá</span>`;
         const totalCell = c.priced ? fmtVnd(c.total) : "—";
         return `<tr>
           <td><strong>${fmtDate(p.date)}</strong></td>
           <td>${esc(ingName(p.ingredientId))}</td>
-          <td class="num">${fmtNum(p.qtyKg, 1)} kg</td>
+          <td class="num">${fmtNum(p.qtyKg, 1)} ${esc(u)}</td>
           <td class="num owner-only ${role === "owner" ? "" : "hidden"}">${priceCell}</td>
           <td class="num owner-only ${role === "owner" ? "" : "hidden"}">${totalCell}</td>
           <td class="owner-only ${role === "owner" ? "" : "hidden"}">${esc(p.supplier)}</td>
@@ -1542,7 +1656,6 @@
         </tr>`;
       }).join("") || `<tr><td colspan="8" class="empty-msg">Chưa có phiếu nhập nguyên liệu nào.</td></tr>`;
 
-      // Formula dropdown for mixing
       const curFSel = $("mFormulaSel").value;
       $("mFormulaSel").innerHTML = state.formulas.map((f) => `<option value="${esc(f.id)}">${esc(f.name)}</option>`).join("") || `<option value="">(Chưa có công thức)</option>`;
       if (state.formulas.some((f) => f.id === curFSel)) $("mFormulaSel").value = curFSel;
@@ -1564,12 +1677,16 @@
       $("mixItemsContainer").innerHTML = mixDraftItems.map((it, idx) => {
         const slot = L.ingMap[it.ingredientId];
         const stock = slot ? slot.qtyKg : 0;
+        const u = slot ? slot.unit : ingUnit(it.ingredientId);
         const short = num(it.qtyKg) > stock && num(it.qtyKg) > 0;
         const opts = state.ingredients.map((i) => `<option value="${esc(i.id)}" ${i.id === it.ingredientId ? "selected" : ""}>${esc(i.name)}</option>`).join("");
         return `<div class="mix-row">
           <select onchange="window._mixItemChange(${idx}, 'ingredientId', this.value)">${opts}</select>
-          <input type="number" min="0" step="0.1" value="${it.qtyKg || ""}" placeholder="0" oninput="window._mixItemChange(${idx}, 'qtyKg', this.value)" />
-          <div class="stock-hint">${short ? `<span class="badge bad">Thiếu (${fmtNum(stock, 1)} kg)</span>` : `<span class="hint">Tồn: ${fmtNum(stock, 1)} kg</span>`}</div>
+          <div class="mix-qty-wrap">
+            <input type="number" min="0" step="0.01" value="${it.qtyKg || ""}" placeholder="0" oninput="window._mixItemChange(${idx}, 'qtyKg', this.value)" />
+            <span class="u">${esc(u)}</span>
+          </div>
+          <div class="stock-hint">${short ? `<span class="badge bad">Thiếu (${fmtNum(stock, 1)} ${esc(u)})</span>` : `<span class="hint">Tồn: ${fmtNum(stock, 1)} ${esc(u)}</span>`}</div>
           <button type="button" class="btn btn-danger btn-sm" onclick="window._removeMixItem(${idx})">×</button>
         </div>`;
       }).join("");
@@ -1577,22 +1694,29 @@
     }
 
     function updateMixPreview(L = computeLedger()) {
-      const totalIn = mixDraftItems.reduce((s, it) => s + num(it.qtyKg), 0);
-      const actualOut = num($("mActualOutKg").value) > 0 ? num($("mActualOutKg").value) : totalIn;
-      const loss = Math.max(0, totalIn - actualOut);
-      let ingCost = 0;
+      let totalInKg = 0, ingCost = 0;
+      const extras = [];
       mixDraftItems.forEach((it) => {
+        const q = num(it.qtyKg);
+        if (q <= 0) return;
         const slot = L.ingMap[it.ingredientId];
-        if (slot) ingCost += num(it.qtyKg) * slot.avgPrice;
+        if (!slot) return;
+        const mk = massKgOfItem(q, slot.unit);
+        if (mk > 0) totalInKg += mk;
+        else extras.push(`${fmtNum(q, 1)} ${slot.unit} ${slot.name}`);
+        ingCost += q * slot.avgPrice;
       });
-      const extra = role === "owner" ? num($("mExtraCost").value) : 0;
-      const totalCost = ingCost + extra;
+      const actualOut = num($("mActualOutKg").value) > 0 ? num($("mActualOutKg").value) : totalInKg;
+      const loss = Math.max(0, totalInKg - actualOut);
+      const extraCost = role === "owner" ? num($("mExtraCost").value) : 0;
+      const totalCost = ingCost + extraCost;
       const perKg = actualOut > 0 ? totalCost / actualOut : 0;
 
+      const extraTxt = extras.length ? ` <span class="hint">(+ ${extras.map(esc).join(", ")})</span>` : "";
       const ownerHtml = role === "owner"
         ? `<div>Tiền nguyên liệu: <strong>${fmtVnd(ingCost)}</strong></div><div>Tổng vốn mẻ: <strong>${fmtVnd(totalCost)}</strong></div><div>Giá thành cám trộn: <strong style="color:var(--green-800)">${fmtVnd(perKg)}/kg</strong></div>`
         : "";
-      $("mixPreviewBox").innerHTML = `<div>Tổng nguyên liệu cân: <strong>${fmtNum(totalIn, 1)} kg</strong></div><div>Thu thực tế: <strong>${fmtNum(actualOut, 1)} kg</strong> ${loss > 0 ? `(hao hụt ${fmtNum(loss, 1)} kg)` : ""}</div>${ownerHtml}`;
+      $("mixPreviewBox").innerHTML = `<div>Tổng kg quy đổi: <strong>${fmtNum(totalInKg, 1)} kg</strong>${extraTxt}</div><div>Thu thực tế: <strong>${fmtNum(actualOut, 1)} kg</strong> ${loss > 0 ? `(hao hụt ${fmtNum(loss, 1)} kg)` : ""}</div>${ownerHtml}`;
     }
 
     function renderMixTable(L) {
@@ -1600,7 +1724,7 @@
       $("mixTable").innerHTML = rows.map((m) => {
         const c = L.mixCalc[m.id] || {};
         const editable = canEditRecord(m.date);
-        const summary = (m.items || []).filter((x) => num(x.qtyKg) > 0).map((x) => `${esc(ingName(x.ingredientId))}: ${fmtNum(x.qtyKg, 1)}kg`).join(", ");
+        const summary = (m.items || []).filter((x) => num(x.qtyKg) > 0).map((x) => `${esc(ingName(x.ingredientId))}: ${fmtNum(x.qtyKg, 1)} ${esc(ingUnit(x.ingredientId))}`).join(", ");
         return `<tr>
           <td><strong>${fmtDate(m.date)}</strong></td>
           <td><strong>${esc(m.formulaName || "Tự cân")}</strong><div class="hint">${summary}</div>${m.note ? `<div class="hint">📝 ${esc(m.note)}</div>` : ""}</td>
@@ -1625,38 +1749,64 @@
       formulaDraftItems = formulaDraftItems.filter((x) => state.ingredients.some((i) => i.id === x.ingredientId));
     }
 
-    function renderFormulaEditor(L = computeLedger()) {
-      ensureFormulaDraft();
-      const totalKg = formulaDraftItems.reduce((s, it) => s + num(it.kg), 0);
+    function updateFormulaSummary(L = computeLedger()) {
+      const totalKg = formulaDraftItems.reduce((s, it) => s + massKgOfItem(it.kg, ingUnit(it.ingredientId)), 0);
       let estCost = 0;
-      $("formulaItemsContainer").innerHTML = formulaDraftItems.map((it, idx) => {
-        const pct = totalKg > 0 ? (num(it.kg) / totalKg) * 100 : 0;
+      const nonMass = [];
+      formulaDraftItems.forEach((it, idx) => {
+        const u = ingUnit(it.ingredientId);
         const slot = L.ingMap[it.ingredientId];
         estCost += num(it.kg) * (slot?.avgPrice || 0);
+        const el = $(`fPct_${idx}`);
+        if (el) {
+          if (isMassUnit(u)) {
+            const pct = totalKg > 0 ? (massKgOfItem(it.kg, u) / totalKg) * 100 : 0;
+            el.innerHTML = `<strong>${fmtNum(pct, 2)}%</strong>`;
+          } else {
+            el.innerHTML = `<span class="hint">(${esc(u)})</span>`;
+            if (num(it.kg) > 0) nonMass.push(`${fmtNum(it.kg, 1)} ${u} ${ingName(it.ingredientId)}`);
+          }
+        }
+      });
+      const perKg = totalKg > 0 ? estCost / totalKg : 0;
+      const extraTxt = nonMass.length ? ` <span class="hint">(+ ${nonMass.map(esc).join(", ")})</span>` : "";
+      $("formulaSummary").innerHTML = `<div>Tổng khối lượng 1 mẻ chuẩn: <strong>${fmtNum(totalKg, 1)} kg</strong>${extraTxt}</div><div>Giá vốn dự toán theo giá kho hiện tại: <strong style="color:var(--green-800)">${fmtVnd(perKg)}/kg</strong></div>`;
+    }
+
+    function renderFormulaEditor(L = computeLedger()) {
+      ensureFormulaDraft();
+      $("formulaItemsContainer").innerHTML = formulaDraftItems.map((it, idx) => {
+        const u = ingUnit(it.ingredientId);
         return `<div class="mix-row">
           <div><strong>${esc(ingName(it.ingredientId))}</strong></div>
-          <input type="number" min="0" step="0.1" value="${it.kg || ""}" placeholder="0" oninput="window._fItemChange(${idx}, this.value)" />
-          <div class="hint"><strong>${fmtNum(pct, 2)}%</strong></div>
+          <div class="mix-qty-wrap">
+            <input type="number" min="0" step="0.01" value="${it.kg || ""}" placeholder="0" oninput="window._fItemChange(${idx}, this.value)" />
+            <span class="u">${esc(u)}</span>
+          </div>
+          <div class="hint" id="fPct_${idx}"></div>
           <div></div>
         </div>`;
       }).join("");
-      const perKg = totalKg > 0 ? estCost / totalKg : 0;
-      $("formulaSummary").innerHTML = `<div>Tổng 1 mẻ chuẩn: <strong>${fmtNum(totalKg, 1)} kg</strong></div><div>Giá vốn dự toán theo giá kho hiện tại: <strong style="color:var(--green-800)">${fmtVnd(perKg)}/kg</strong></div>`;
+      updateFormulaSummary(L);
     }
 
     function renderFormulaList(L) {
       $("formulaList").innerHTML = state.formulas.map((f) => {
-        const sumKg = (f.items || []).reduce((s, it) => s + num(it.kg), 0);
+        const sumKg = (f.items || []).reduce((s, it) => s + massKgOfItem(it.kg, ingUnit(it.ingredientId)), 0);
         let cost = 0;
         const parts = (f.items || []).filter((it) => num(it.kg) > 0).map((it) => {
-          const pct = sumKg > 0 ? (num(it.kg) / sumKg) * 100 : 0;
+          const u = ingUnit(it.ingredientId);
           cost += num(it.kg) * (L.ingMap[it.ingredientId]?.avgPrice || 0);
-          return `${esc(ingName(it.ingredientId))}: ${fmtNum(it.kg, 1)} kg (${fmtNum(pct, 1)}%)`;
+          if (isMassUnit(u)) {
+            const pct = sumKg > 0 ? (massKgOfItem(it.kg, u) / sumKg) * 100 : 0;
+            return `${esc(ingName(it.ingredientId))}: ${fmtNum(it.kg, 1)} ${esc(u)} (${fmtNum(pct, 1)}%)`;
+          }
+          return `${esc(ingName(it.ingredientId))}: ${fmtNum(it.kg, 1)} ${esc(u)}`;
         }).join(" · ");
         return `<div style="padding:12px;border:1px solid #e5e7eb;border-radius:10px;margin-bottom:10px;display:flex;justify-content:space-between;flex-wrap:wrap;gap:10px">
           <div>
             <strong>${esc(f.name)}</strong>
-            <div class="hint" style="margin-top:4px">${parts || "Chưa điền số kg nguyên liệu — bấm Sửa để cập nhật."}</div>
+            <div class="hint" style="margin-top:4px">${parts || "Chưa điền số lượng nguyên liệu — bấm Sửa để cập nhật."}</div>
             ${role === "owner" && sumKg > 0 ? `<div class="hint" style="margin-top:4px;color:var(--green-800);font-weight:600">Mẻ chuẩn: ${fmtNum(sumKg, 1)} kg · Dự toán: ${fmtVnd(cost / sumKg)}/kg</div>` : ""}
           </div>
           ${role === "owner" ? `<div style="display:flex;gap:6px;align-items:center">
@@ -1844,9 +1994,54 @@
       toast("Đã xóa nhật ký.");
     };
 
-    // Ingredients CRUD
+    // Quick-add Ingredient inside Purchase screen (Owner & Worker)
+    function focusQuickAddBox() {
+      const box = $("quickAddBox");
+      if (box) {
+        box.scrollIntoView({ behavior: "smooth", block: "center" });
+        setTimeout(() => $("quickIngName").focus(), 200);
+      }
+    }
+    $("focusQuickAddBtn").addEventListener("click", focusQuickAddBox);
+    $("pIngId").addEventListener("change", () => {
+      if ($("pIngId").value === ADD_NEW_VAL) {
+        $("pIngId").value = lastValidPIngId || (state.ingredients[0]?.id || "");
+        focusQuickAddBox();
+      } else {
+        updatePurchaseUnitLabels();
+      }
+    });
+
+    $("quickIngForm").addEventListener("submit", (e) => {
+      e.preventDefault();
+      const name = $("quickIngName").value.trim();
+      const unit = $("quickIngUnit").value.trim() || "kg";
+      if (!name) { toast("Hãy gõ tên nguyên liệu cần thêm."); return; }
+
+      const existing = state.ingredients.find((x) => x.name.trim().toLowerCase() === name.toLowerCase());
+      if (existing) {
+        $("pIngId").value = existing.id;
+        updatePurchaseUnitLabels();
+        $("quickIngName").value = "";
+        toast(`"${existing.name}" đã có sẵn — đã chọn giúp anh!`);
+        $("pQtyKg").focus();
+        return;
+      }
+
+      const newId = uid("ing");
+      state.ingredients.push({ id: newId, name, unit, lowKg: 0, addedBy: role });
+      commitState();
+      $("pIngId").value = newId;
+      updatePurchaseUnitLabels();
+      $("quickIngName").value = "";
+      $("quickIngUnit").value = "kg";
+      $("pQtyKg").focus();
+      toast(`Đã thêm "${name}" (${unit}) và chọn sẵn!`);
+    });
+
+    // Ingredients CRUD Modal (Owner full control)
     $("openAddIngBtn").addEventListener("click", () => {
-      $("ingEditId").value = ""; $("ingName").value = ""; $("ingLowKg").value = 100;
+      $("ingEditId").value = ""; $("ingName").value = ""; $("ingUnit").value = "kg"; $("ingLowKg").value = 0;
       $("ingModalTitle").textContent = "Thêm nguyên liệu mới";
       $("ingModal").classList.remove("hidden");
     });
@@ -1855,10 +2050,11 @@
       e.preventDefault();
       const id = $("ingEditId").value;
       const name = $("ingName").value.trim();
+      const unit = $("ingUnit").value.trim() || "kg";
       const lowKg = num($("ingLowKg").value);
       if (!name) return;
-      if (id) state.ingredients = state.ingredients.map((x) => x.id === id ? { ...x, name, lowKg } : x);
-      else state.ingredients.push({ id: uid("ing"), name, lowKg });
+      if (id) state.ingredients = state.ingredients.map((x) => x.id === id ? { ...x, name, unit, lowKg } : x);
+      else state.ingredients.push({ id: uid("ing"), name, unit, lowKg });
       $("ingModal").classList.add("hidden");
       commitState();
       toast("Đã lưu danh mục nguyên liệu.");
@@ -1866,7 +2062,7 @@
     window._editIng = (id) => {
       const i = state.ingredients.find((x) => x.id === id);
       if (!i || role !== "owner") return;
-      $("ingEditId").value = i.id; $("ingName").value = i.name; $("ingLowKg").value = i.lowKg;
+      $("ingEditId").value = i.id; $("ingName").value = i.name; $("ingUnit").value = i.unit || "kg"; $("ingLowKg").value = i.lowKg;
       $("ingModalTitle").textContent = "Sửa nguyên liệu";
       $("ingModal").classList.remove("hidden");
     };
@@ -1886,7 +2082,7 @@
     $("pDate").value = todayStr();
     const syncBags = () => {
       const b = num($("pBags").value), k = num($("pKgPerBag").value);
-      if (b > 0 && k > 0) { $("pQtyKg").value = (b * k).toFixed(1).replace(/\.0$/, ""); syncPriceFromTotal(); }
+      if (b > 0 && k > 0) { $("pQtyKg").value = (b * k).toFixed(2).replace(/\.?0+$/, ""); syncTotalFromPrice(); }
     };
     const syncTotalFromPrice = () => {
       const q = num($("pQtyKg").value), u = $("pUnitPrice").value;
@@ -1906,6 +2102,12 @@
 
     $("purchaseForm").addEventListener("submit", (e) => {
       e.preventDefault();
+      const selId = $("pIngId").value;
+      if (!selId || selId === ADD_NEW_VAL) {
+        focusQuickAddBox();
+        toast("Hãy thêm hoặc chọn một nguyên liệu trước khi lưu.");
+        return;
+      }
       const editId = $("pEditId").value;
       const date = $("pDate").value;
       const rawUp = role === "owner" ? $("pUnitPrice").value.trim() : "";
@@ -1913,7 +2115,7 @@
       const rec = {
         id: editId || uid("pur"),
         date,
-        ingredientId: $("pIngId").value,
+        ingredientId: selId,
         qtyKg: num($("pQtyKg").value),
         unitPrice,
         supplier: role === "owner" ? $("pSupplier").value.trim() : "",
@@ -1928,7 +2130,7 @@
       } else state.purchases.push(rec);
       resetPurForm();
       commitState();
-      toast(unitPrice ? "Đã lưu phiếu nhập nguyên liệu." : "Đã lưu phiếu (chờ Chủ trại nhập giá).");
+      toast(unitPrice ? "Đã lưu phiếu nhập." : "Đã lưu phiếu (chờ Chủ trại nhập giá).");
     });
     function resetPurForm() {
       $("purchaseForm").reset();
@@ -1936,12 +2138,15 @@
       $("purFormTitle").textContent = "Nhập kho nguyên liệu";
       $("pSubmitBtn").textContent = "Lưu phiếu nhập";
       $("pCancelBtn").classList.add("hidden");
+      if (state.ingredients.length) $("pIngId").value = lastValidPIngId && state.ingredients.some((x) => x.id === lastValidPIngId) ? lastValidPIngId : state.ingredients[0].id;
+      updatePurchaseUnitLabels();
     }
     $("pCancelBtn").addEventListener("click", resetPurForm);
     window._editPur = (id) => {
       const p = state.purchases.find((x) => x.id === id);
       if (!p || !canEditRecord(p.date)) return;
       $("pEditId").value = p.id; $("pDate").value = p.date; $("pIngId").value = p.ingredientId;
+      updatePurchaseUnitLabels();
       $("pQtyKg").value = p.qtyKg; $("pNote").value = p.note || "";
       if (role === "owner") {
         $("pUnitPrice").value = p.unitPrice ?? "";
@@ -1966,13 +2171,13 @@
       const f = state.formulas.find((x) => x.id === $("mFormulaSel").value);
       const targetKg = num($("mTargetKg").value);
       if (!f || targetKg <= 0) { toast("Hãy chọn công thức và nhập tổng kg muốn trộn."); return; }
-      const sumBase = (f.items || []).reduce((s, it) => s + num(it.kg), 0);
-      if (sumBase <= 0) { toast("Công thức này đang để 0 kg — anh vào tab 'Công thức trộn' điền tỷ lệ trước nhé."); return; }
+      const sumBase = (f.items || []).reduce((s, it) => s + massKgOfItem(it.kg, ingUnit(it.ingredientId)), 0);
+      if (sumBase <= 0) { toast("Công thức này chưa có nguyên liệu kg/g — anh vào 'Công thức trộn' điền tỷ lệ trước nhé."); return; }
       mixDraftItems = (f.items || [])
         .filter((it) => num(it.kg) > 0)
         .map((it) => ({ ingredientId: it.ingredientId, qtyKg: Number(((num(it.kg) / sumBase) * targetKg).toFixed(2)) }));
       renderMixItems(computeLedger());
-      toast("Đã tính khối lượng theo công thức.");
+      toast("Đã tính số lượng theo công thức.");
     });
     $("addMixItemBtn").addEventListener("click", () => {
       if (!state.ingredients.length) return;
@@ -1992,7 +2197,7 @@
     $("mixForm").addEventListener("submit", (e) => {
       e.preventDefault();
       const items = mixDraftItems.filter((it) => num(it.qtyKg) > 0).map((it) => ({ ingredientId: it.ingredientId, qtyKg: num(it.qtyKg) }));
-      if (!items.length) { toast("Chưa nhập khối lượng nguyên liệu nào."); return; }
+      if (!items.length) { toast("Chưa nhập số lượng nguyên liệu nào."); return; }
       const editId = $("mEditId").value;
       const f = state.formulas.find((x) => x.id === $("mFormulaSel").value);
       const rec = {
@@ -2049,7 +2254,7 @@
     window._fItemChange = (idx, val) => {
       if (!formulaDraftItems[idx]) return;
       formulaDraftItems[idx].kg = num(val);
-      renderFormulaEditor(computeLedger());
+      updateFormulaSummary(computeLedger());
     };
     $("formulaForm").addEventListener("submit", (e) => {
       e.preventDefault();
