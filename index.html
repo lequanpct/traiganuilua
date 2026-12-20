@@ -1,0 +1,3483 @@
+<!DOCTYPE html>
+<html lang="vi">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
+  <meta name="theme-color" content="#15623E" />
+  <meta name="apple-mobile-web-app-capable" content="yes" />
+  <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
+  <meta name="apple-mobile-web-app-title" content="Gà Đẻ 5000" />
+  <title>Quản Lý Chuồng Gà Đẻ 5.000 Con</title>
+  <link rel="icon" type="image/svg+xml" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Crect width='64' height='64' rx='16' fill='%2315623E'/%3E%3Cpath d='M32 12C22 12 15 26 15 38c0 10.5 7.6 16 17 16s17-5.5 17-16C49 26 42 12 32 12z' fill='%23FFF8EC'/%3E%3Cellipse cx='32' cy='40' rx='8' ry='7' fill='%23E39A32'/%3E%3C/svg%3E" />
+  <style>
+    :root {
+      --bg: #F6F3EC;
+      --surface: #FFFFFF;
+      --surface-soft: #FAF8F3;
+      --border: #E5DFD2;
+      --border-strong: #CFC7B6;
+      --text: #1F2421;
+      --text-muted: #5F6862;
+      --primary: #15623E;
+      --primary-dark: #0E472D;
+      --primary-soft: #E6F2EC;
+      --accent: #D9822B;
+      --accent-soft: #FDF2E4;
+      --danger: #C53030;
+      --danger-soft: #FDECEC;
+      --info: #2563EB;
+      --info-soft: #EBF2FE;
+      --radius: 14px;
+      --radius-sm: 10px;
+      --shadow: 0 2px 10px rgba(24, 32, 27, 0.05);
+      --nav-h: 64px;
+    }
+
+    * {
+      box-sizing: border-box;
+      -webkit-tap-highlight-color: transparent;
+    }
+
+    html, body {
+      margin: 0;
+      padding: 0;
+      background: var(--bg);
+      color: var(--text);
+      font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, "Helvetica Neue", Arial, sans-serif;
+      font-size: 15px;
+      line-height: 1.45;
+    }
+
+    button, input, select, textarea {
+      font-family: inherit;
+      font-size: 15px;
+      color: inherit;
+    }
+
+    /* Header */
+    .topbar {
+      position: sticky;
+      top: 0;
+      z-index: 50;
+      background: var(--primary);
+      color: #fff;
+      box-shadow: 0 2px 12px rgba(14, 71, 45, 0.22);
+    }
+
+    .topbar-inner {
+      max-width: 1120px;
+      margin: 0 auto;
+      padding: 12px 16px;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 12px;
+      flex-wrap: wrap;
+    }
+
+    .brand {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      min-width: 0;
+    }
+
+    .brand-icon {
+      width: 38px;
+      height: 38px;
+      border-radius: 11px;
+      background: rgba(255, 255, 255, 0.16);
+      display: grid;
+      place-items: center;
+      flex-shrink: 0;
+    }
+
+    .brand-title {
+      font-size: 17px;
+      font-weight: 700;
+      line-height: 1.15;
+      white-space: nowrap;
+      overflow: hidden;
+      text-overflow: ellipsis;
+    }
+
+    .brand-sub {
+      font-size: 12px;
+      opacity: 0.86;
+      white-space: nowrap;
+      overflow: hidden;
+      text-overflow: ellipsis;
+    }
+
+    .topbar-controls {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      flex-wrap: wrap;
+    }
+
+    .month-picker {
+      background: rgba(255, 255, 255, 0.15);
+      color: #fff;
+      border: 1px solid rgba(255, 255, 255, 0.28);
+      border-radius: 9px;
+      padding: 6px 10px;
+      font-size: 14px;
+      font-weight: 600;
+      outline: none;
+      color-scheme: dark;
+      min-height: 36px;
+    }
+
+    .status-pill {
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      font-size: 12px;
+      font-weight: 600;
+      padding: 6px 10px;
+      border-radius: 999px;
+      background: rgba(255, 255, 255, 0.16);
+      border: 1px solid rgba(255, 255, 255, 0.22);
+      cursor: pointer;
+      white-space: nowrap;
+    }
+
+    .status-dot {
+      width: 8px;
+      height: 8px;
+      border-radius: 50%;
+      background: #FCD34D;
+    }
+
+    .status-pill.online .status-dot {
+      background: #4ADE80;
+    }
+
+    .status-pill.error .status-dot {
+      background: #F87171;
+    }
+
+    .role-btn {
+      background: rgba(255, 255, 255, 0.16);
+      color: #fff;
+      border: 1px solid rgba(255, 255, 255, 0.25);
+      border-radius: 9px;
+      padding: 6px 10px;
+      font-size: 13px;
+      font-weight: 600;
+      cursor: pointer;
+      min-height: 36px;
+      display: inline-flex;
+      align-items: center;
+      gap: 5px;
+    }
+
+    .role-btn:hover, .status-pill:hover {
+      background: rgba(255, 255, 255, 0.24);
+    }
+
+    /* Desktop Tabs */
+    .desktop-nav {
+      background: var(--surface);
+      border-bottom: 1px solid var(--border);
+      display: none;
+    }
+
+    .desktop-nav-inner {
+      max-width: 1120px;
+      margin: 0 auto;
+      padding: 0 16px;
+      display: flex;
+      gap: 6px;
+    }
+
+    .desk-tab {
+      border: none;
+      background: transparent;
+      padding: 13px 16px;
+      font-size: 14px;
+      font-weight: 600;
+      color: var(--text-muted);
+      cursor: pointer;
+      border-bottom: 3px solid transparent;
+      display: inline-flex;
+      align-items: center;
+      gap: 7px;
+      transition: all 0.15s;
+    }
+
+    .desk-tab:hover {
+      color: var(--primary);
+    }
+
+    .desk-tab.active {
+      color: var(--primary);
+      border-bottom-color: var(--primary);
+    }
+
+    /* Mobile Bottom Nav */
+    .mobile-nav {
+      position: fixed;
+      left: 0;
+      right: 0;
+      bottom: 0;
+      height: var(--nav-h);
+      background: var(--surface);
+      border-top: 1px solid var(--border);
+      display: grid;
+      grid-template-columns: repeat(5, 1fr);
+      z-index: 60;
+      box-shadow: 0 -2px 12px rgba(0, 0, 0, 0.06);
+      padding-bottom: env(safe-area-inset-bottom, 0);
+    }
+
+    .mob-tab {
+      border: none;
+      background: transparent;
+      color: var(--text-muted);
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      gap: 3px;
+      font-size: 11px;
+      font-weight: 600;
+      cursor: pointer;
+      padding: 4px 2px;
+    }
+
+    .mob-tab.active {
+      color: var(--primary);
+    }
+
+    .mob-tab svg {
+      width: 22px;
+      height: 22px;
+    }
+
+    @media (min-width: 768px) {
+      .desktop-nav { display: block; }
+      .mobile-nav { display: none; }
+      body { padding-bottom: 32px; }
+    }
+
+    @media (max-width: 767px) {
+      body { padding-bottom: calc(var(--nav-h) + 22px); }
+      .topbar-inner { padding: 10px 12px; }
+      .brand-title { font-size: 15.5px; }
+      .month-picker { padding: 5px 8px; font-size: 13px; }
+    }
+
+    /* Main container */
+    .container {
+      max-width: 1120px;
+      margin: 0 auto;
+      padding: 16px;
+    }
+
+    .tab-panel {
+      display: none;
+      animation: fadeIn 0.16s ease-out;
+    }
+
+    .tab-panel.active {
+      display: block;
+    }
+
+    @keyframes fadeIn {
+      from { opacity: 0; transform: translateY(3px); }
+      to { opacity: 1; transform: translateY(0); }
+    }
+
+    /* Banners */
+    .banner {
+      border-radius: var(--radius-sm);
+      padding: 11px 14px;
+      margin-bottom: 14px;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 10px;
+      flex-wrap: wrap;
+      font-size: 13.5px;
+      border: 1px solid transparent;
+    }
+
+    .banner-demo {
+      background: var(--accent-soft);
+      border-color: #F2D3A8;
+      color: #7D460A;
+    }
+
+    .banner-danger {
+      background: var(--danger-soft);
+      border-color: #F4B9B9;
+      color: #8E1F1F;
+      font-weight: 600;
+    }
+
+    .banner-warn {
+      background: #FEF8E7;
+      border-color: #F3DF9F;
+      color: #7C5B0A;
+    }
+
+    .banner-info {
+      background: var(--info-soft);
+      border-color: #C7DBFD;
+      color: #1E429F;
+    }
+
+    .banner-ok {
+      background: var(--primary-soft);
+      border-color: #B9DEC9;
+      color: var(--primary-dark);
+    }
+
+    .banner-actions {
+      display: flex;
+      gap: 8px;
+      flex-wrap: wrap;
+    }
+
+    /* Cards & Grids */
+    .card {
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: var(--radius);
+      padding: 16px;
+      box-shadow: var(--shadow);
+      margin-bottom: 14px;
+    }
+
+    .card-header {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 10px;
+      margin-bottom: 12px;
+      flex-wrap: wrap;
+    }
+
+    .card-title {
+      font-size: 16px;
+      font-weight: 700;
+      margin: 0;
+      display: flex;
+      align-items: center;
+      gap: 8px;
+    }
+
+    .card-sub {
+      font-size: 12.5px;
+      color: var(--text-muted);
+      margin: 2px 0 0;
+    }
+
+    .kpi-grid {
+      display: grid;
+      grid-template-columns: repeat(2, 1fr);
+      gap: 10px;
+      margin-bottom: 14px;
+    }
+
+    @media (min-width: 768px) {
+      .kpi-grid {
+        grid-template-columns: repeat(4, 1fr);
+        gap: 12px;
+      }
+    }
+
+    .kpi {
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: var(--radius);
+      padding: 13px 14px;
+      box-shadow: var(--shadow);
+      position: relative;
+      overflow: hidden;
+    }
+
+    .kpi::before {
+      content: "";
+      position: absolute;
+      left: 0;
+      top: 0;
+      bottom: 0;
+      width: 4px;
+      background: var(--primary);
+    }
+
+    .kpi.amber::before { background: var(--accent); }
+    .kpi.red::before { background: var(--danger); }
+    .kpi.blue::before { background: var(--info); }
+
+    .kpi-label {
+      font-size: 12px;
+      font-weight: 600;
+      color: var(--text-muted);
+      text-transform: uppercase;
+      letter-spacing: 0.02em;
+    }
+
+    .kpi-val {
+      font-size: 22px;
+      font-weight: 800;
+      margin: 4px 0 2px;
+      line-height: 1.15;
+      letter-spacing: -0.02em;
+    }
+
+    .kpi-sub {
+      font-size: 12px;
+      color: var(--text-muted);
+    }
+
+    .kpi.alert-bg {
+      background: #FFF9F9;
+      border-color: #F2BDBD;
+    }
+
+    .grid-2 {
+      display: grid;
+      grid-template-columns: 1fr;
+      gap: 14px;
+    }
+
+    @media (min-width: 900px) {
+      .grid-2 {
+        grid-template-columns: 1fr 1fr;
+      }
+    }
+
+    /* Forms */
+    .form-grid {
+      display: grid;
+      grid-template-columns: 1fr;
+      gap: 12px;
+    }
+
+    @media (min-width: 600px) {
+      .form-grid.cols-2 { grid-template-columns: 1fr 1fr; }
+      .form-grid.cols-3 { grid-template-columns: repeat(3, 1fr); }
+    }
+
+    .field {
+      display: flex;
+      flex-direction: column;
+      gap: 5px;
+    }
+
+    .field label {
+      font-size: 13px;
+      font-weight: 600;
+      color: var(--text);
+    }
+
+    .field .hint {
+      font-size: 11.5px;
+      color: var(--text-muted);
+    }
+
+    .input, .select, .textarea {
+      width: 100%;
+      min-height: 44px;
+      padding: 9px 12px;
+      border: 1.5px solid var(--border-strong);
+      border-radius: var(--radius-sm);
+      background: #fff;
+      font-size: 15px;
+      transition: border-color 0.15s, box-shadow 0.15s;
+    }
+
+    .input:focus, .select:focus, .textarea:focus {
+      outline: none;
+      border-color: var(--primary);
+      box-shadow: 0 0 0 3px rgba(21, 98, 62, 0.13);
+    }
+
+    .textarea {
+      min-height: 78px;
+      resize: vertical;
+    }
+
+    .input-code {
+      font-family: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace;
+      font-size: 12.5px;
+      min-height: 140px;
+      background: #FAF9F5;
+    }
+
+    /* Live Preview Box */
+    .live-preview {
+      background: var(--primary-soft);
+      border: 1px solid #B9DEC9;
+      border-radius: var(--radius-sm);
+      padding: 11px 13px;
+      margin-top: 12px;
+      display: grid;
+      grid-template-columns: repeat(2, 1fr);
+      gap: 8px;
+    }
+
+    @media (min-width: 600px) {
+      .live-preview { grid-template-columns: repeat(4, 1fr); }
+    }
+
+    .lp-item span {
+      display: block;
+      font-size: 11.5px;
+      color: var(--primary-dark);
+      opacity: 0.85;
+    }
+
+    .lp-item strong {
+      font-size: 15.5px;
+      color: var(--primary-dark);
+    }
+
+    /* Buttons */
+    .btn {
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      gap: 6px;
+      min-height: 44px;
+      padding: 0 16px;
+      border-radius: var(--radius-sm);
+      font-weight: 700;
+      font-size: 14.5px;
+      border: 1px solid transparent;
+      cursor: pointer;
+      transition: transform 0.08s, background 0.15s;
+      text-decoration: none;
+    }
+
+    .btn:active { transform: scale(0.98); }
+
+    .btn-primary {
+      background: var(--primary);
+      color: #fff;
+    }
+    .btn-primary:hover { background: var(--primary-dark); }
+
+    .btn-accent {
+      background: var(--accent);
+      color: #fff;
+    }
+    .btn-accent:hover { background: #BE6F1F; }
+
+    .btn-outline {
+      background: #fff;
+      color: var(--text);
+      border-color: var(--border-strong);
+    }
+    .btn-outline:hover { background: var(--surface-soft); }
+
+    .btn-danger {
+      background: var(--danger);
+      color: #fff;
+    }
+    .btn-danger:hover { background: #A22323; }
+
+    .btn-soft-danger {
+      background: var(--danger-soft);
+      color: var(--danger);
+      border-color: #F4B9B9;
+    }
+
+    .btn-sm {
+      min-height: 34px;
+      padding: 0 11px;
+      font-size: 12.5px;
+      border-radius: 8px;
+    }
+
+    .btn-row {
+      display: flex;
+      gap: 8px;
+      flex-wrap: wrap;
+      margin-top: 12px;
+    }
+
+    /* Tables */
+    .table-wrap {
+      overflow-x: auto;
+      -webkit-overflow-scrolling: touch;
+      border: 1px solid var(--border);
+      border-radius: var(--radius-sm);
+    }
+
+    table {
+      width: 100%;
+      border-collapse: collapse;
+      font-size: 13.5px;
+      min-width: 600px;
+    }
+
+    th, td {
+      padding: 9px 10px;
+      text-align: left;
+      border-bottom: 1px solid var(--border);
+      white-space: nowrap;
+    }
+
+    th {
+      background: var(--surface-soft);
+      font-weight: 700;
+      font-size: 12px;
+      color: var(--text-muted);
+      text-transform: uppercase;
+      letter-spacing: 0.02em;
+    }
+
+    tr:last-child td { border-bottom: none; }
+    tr:hover td { background: #FCFBF7; }
+
+    .num { text-align: right; font-variant-numeric: tabular-nums; }
+    .center { text-align: center; }
+
+    .badge {
+      display: inline-flex;
+      align-items: center;
+      padding: 2px 8px;
+      border-radius: 999px;
+      font-size: 11.5px;
+      font-weight: 700;
+    }
+
+    .badge-green { background: var(--primary-soft); color: var(--primary-dark); }
+    .badge-amber { background: var(--accent-soft); color: #9A5508; }
+    .badge-red { background: var(--danger-soft); color: var(--danger); }
+    .badge-blue { background: var(--info-soft); color: var(--info); }
+
+    /* Sub-tabs inside Sales & Expenses */
+    .seg-tabs {
+      display: inline-flex;
+      background: var(--surface-soft);
+      border: 1px solid var(--border);
+      border-radius: 10px;
+      padding: 3px;
+      gap: 3px;
+      margin-bottom: 14px;
+      flex-wrap: wrap;
+    }
+
+    .seg-btn {
+      border: none;
+      background: transparent;
+      padding: 8px 14px;
+      border-radius: 8px;
+      font-size: 13.5px;
+      font-weight: 600;
+      color: var(--text-muted);
+      cursor: pointer;
+    }
+
+    .seg-btn.active {
+      background: var(--surface);
+      color: var(--primary);
+      box-shadow: 0 1px 4px rgba(0, 0, 0, 0.08);
+    }
+
+    /* Charts */
+    .chart-box {
+      width: 100%;
+      overflow-x: auto;
+    }
+
+    .chart-svg {
+      width: 100%;
+      height: auto;
+      display: block;
+    }
+
+    .chart-legend {
+      display: flex;
+      gap: 14px;
+      flex-wrap: wrap;
+      font-size: 12px;
+      color: var(--text-muted);
+      margin-top: 8px;
+    }
+
+    .legend-item {
+      display: inline-flex;
+      align-items: center;
+      gap: 5px;
+    }
+
+    .legend-swatch {
+      width: 12px;
+      height: 12px;
+      border-radius: 3px;
+      display: inline-block;
+    }
+
+    /* Progress bar */
+    .progress-track {
+      height: 10px;
+      background: #ECE7DC;
+      border-radius: 999px;
+      overflow: hidden;
+      margin: 6px 0;
+    }
+
+    .progress-fill {
+      height: 100%;
+      background: var(--primary);
+      border-radius: 999px;
+      transition: width 0.25s;
+    }
+
+    .progress-fill.amber { background: var(--accent); }
+    .progress-fill.red { background: var(--danger); }
+
+    /* Empty state */
+    .empty {
+      text-align: center;
+      padding: 26px 12px;
+      color: var(--text-muted);
+      font-size: 14px;
+    }
+
+    /* Owner-only blur / hide */
+    .owner-only.locked-hidden {
+      display: none !important;
+    }
+
+    /* Modal */
+    .modal-backdrop {
+      position: fixed;
+      inset: 0;
+      background: rgba(15, 23, 18, 0.45);
+      display: none;
+      align-items: center;
+      justify-content: center;
+      z-index: 100;
+      padding: 16px;
+    }
+
+    .modal-backdrop.open {
+      display: flex;
+    }
+
+    .modal {
+      background: var(--surface);
+      border-radius: 16px;
+      max-width: 440px;
+      width: 100%;
+      padding: 20px;
+      box-shadow: 0 20px 50px rgba(0, 0, 0, 0.25);
+      max-height: 90vh;
+      overflow-y: auto;
+    }
+
+    .modal h3 {
+      margin: 0 0 6px;
+      font-size: 18px;
+    }
+
+    /* Toast */
+    .toast-wrap {
+      position: fixed;
+      top: 72px;
+      right: 16px;
+      z-index: 120;
+      display: flex;
+      flex-direction: column;
+      gap: 8px;
+      pointer-events: none;
+      max-width: calc(100vw - 32px);
+    }
+
+    .toast {
+      background: #1F2937;
+      color: #fff;
+      padding: 10px 14px;
+      border-radius: 10px;
+      font-size: 13.5px;
+      font-weight: 600;
+      box-shadow: 0 8px 24px rgba(0, 0, 0, 0.18);
+      animation: fadeIn 0.18s ease-out;
+    }
+
+    .toast.ok { background: var(--primary); }
+    .toast.err { background: var(--danger); }
+
+    /* Print */
+    .print-header { display: none; }
+    @media print {
+      .topbar, .desktop-nav, .mobile-nav, .no-print, .banner-demo, .btn, .toast-wrap {
+        display: none !important;
+      }
+      body { background: #fff; padding: 0; font-size: 12px; }
+      .print-header { display: block; margin-bottom: 12px; border-bottom: 2px solid #000; padding-bottom: 8px; }
+      .card { box-shadow: none; border-color: #ccc; break-inside: avoid; }
+      .container { max-width: 100%; padding: 0; }
+      .tab-panel { display: none !important; }
+      #tab-dashboard { display: block !important; }
+    }
+
+    /* Summary stat rows */
+    .stat-list {
+      display: flex;
+      flex-direction: column;
+      gap: 8px;
+    }
+
+    .stat-row {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      padding: 7px 0;
+      border-bottom: 1px dashed var(--border);
+      font-size: 14px;
+      gap: 10px;
+    }
+
+    .stat-row:last-child { border-bottom: none; }
+    .stat-row strong { font-variant-numeric: tabular-nums; }
+
+    .code-block {
+      background: #1B221E;
+      color: #E7F0EA;
+      padding: 12px;
+      border-radius: 10px;
+      font-family: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace;
+      font-size: 12px;
+      overflow-x: auto;
+      white-space: pre;
+      line-height: 1.5;
+      margin: 8px 0;
+    }
+
+    .note-box {
+      background: var(--surface-soft);
+      border-left: 3.5px solid var(--accent);
+      padding: 10px 12px;
+      border-radius: 0 8px 8px 0;
+      font-size: 13px;
+      color: var(--text-muted);
+      margin-top: 8px;
+    }
+  </style>
+</head>
+<body>
+
+  <!-- TOP HEADER -->
+  <header class="topbar">
+    <div class="topbar-inner">
+      <div class="brand">
+        <div class="brand-icon" aria-hidden="true">
+          <svg width="24" height="24" viewBox="0 0 24 24" fill="none">
+            <path d="M12 2.5C7.5 2.5 4.5 9.2 4.5 14.5C4.5 19.2 7.8 21.5 12 21.5C16.2 21.5 19.5 19.2 19.5 14.5C19.5 9.2 16.5 2.5 12 2.5Z" fill="#FFF8EC"/>
+            <ellipse cx="12" cy="15.2" rx="3.8" ry="3.4" fill="#D9822B"/>
+          </svg>
+        </div>
+        <div style="min-width:0">
+          <div class="brand-title" id="headerCoopName">Chuồng 1 – Gà Đẻ 5.000</div>
+          <div class="brand-sub" id="headerCoopMeta">Đang tải...</div>
+        </div>
+      </div>
+
+      <div class="topbar-controls">
+        <input type="month" id="monthPicker" class="month-picker" aria-label="Chọn tháng báo cáo" />
+        <button type="button" class="role-btn" id="roleToggleBtn" title="Đổi chế độ Chủ trại / Công nhân">
+          <span id="roleIcon"></span>
+          <span id="roleText">Chủ trại</span>
+        </button>
+        <button type="button" class="status-pill" id="syncBadge" title="Trạng thái lưu dữ liệu">
+          <span class="status-dot"></span>
+          <span id="syncText">Nội bộ</span>
+        </button>
+      </div>
+    </div>
+  </header>
+
+  <!-- DESKTOP NAVIGATION -->
+  <nav class="desktop-nav" aria-label="Menu chính">
+    <div class="desktop-nav-inner">
+      <button type="button" class="desk-tab active" data-tab="dashboard">
+        <svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="3" y="3" width="7" height="9" rx="1.5"/><rect x="14" y="3" width="7" height="5" rx="1.5"/><rect x="14" y="12" width="7" height="9" rx="1.5"/><rect x="3" y="16" width="7" height="5" rx="1.5"/></svg>
+        Tổng quan
+      </button>
+      <button type="button" class="desk-tab" data-tab="daily">
+        <svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M9 5H7a2 2 0 0 0-2 2v12a2 2 0 0 0 2 2h10a2 2 0 0 0 2-2V7a2 2 0 0 0-2-2h-2"/><rect x="9" y="3" width="6" height="4" rx="1"/><path d="M9 12h6M9 16h4"/></svg>
+        Nhật ký
+      </button>
+      <button type="button" class="desk-tab" data-tab="feed">
+        <svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M21 8a2 2 0 0 0-1-1.73l-7-4a2 2 0 0 0-2 0l-7 4A2 2 0 0 0 3 8v8a2 2 0 0 0 1 1.73l7 4a2 2 0 0 0 2 0l7-4A2 2 0 0 0 21 16Z"/><path d="m3.3 7 8.7 5 8.7-5M12 22V12"/></svg>
+        Kho cám
+      </button>
+      <button type="button" class="desk-tab owner-only" data-tab="finance">
+        <svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M12 2v20M17 5H9.5a3.5 3.5 0 0 0 0 7h5a3.5 3.5 0 0 1 0 7H6"/></svg>
+        Bán &amp; Chi
+      </button>
+      <button type="button" class="desk-tab" data-tab="settings">
+        <svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 1 1-2.83 2.83l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 1 1-4 0v-.09a1.65 1.65 0 0 0-1-1.51 1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 1 1-2.83-2.83l.06-.06a1.65 1.65 0 0 0 .33-1.82 1.65 1.65 0 0 0-1.51-1H3a2 2 0 1 1 0-4h.09a1.65 1.65 0 0 0 1.51-1 1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 1 1 2.83-2.83l.06.06a1.65 1.65 0 0 0 1.82.33H9a1.65 1.65 0 0 0 1-1.51V3a2 2 0 1 1 4 0v.09a1.65 1.65 0 0 0 1 1.51 1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 1 1 2.83 2.83l-.06.06a1.65 1.65 0 0 0-.33 1.82V9c.26.6.85 1 1.51 1H21a2 2 0 1 1 0 4h-.09c-.66 0-1.25.4-1.51 1Z"/></svg>
+        Chuồng &amp; Firebase
+      </button>
+    </div>
+  </nav>
+
+  <!-- MAIN CONTENT -->
+  <main class="container">
+    <div class="print-header">
+      <h2 id="printTitle" style="margin:0">Báo cáo tháng trại gà đẻ</h2>
+      <div id="printMeta" style="font-size:12px;color:#444"></div>
+    </div>
+
+    <!-- Alert Banners -->
+    <div id="bannersArea"></div>
+
+    <!-- ========== TAB 1: DASHBOARD ========== -->
+    <section id="tab-dashboard" class="tab-panel active">
+      <div class="kpi-grid" id="kpiGridTop"></div>
+
+      <div class="card">
+        <div class="card-header">
+          <div>
+            <h2 class="card-title">4 Chỉ số hiệu quả tháng <span id="dashMonthLabel"></span></h2>
+            <p class="card-sub">Tự động tính từ nhật ký hàng ngày và giá cám bình quân gia quyền</p>
+          </div>
+          <div class="btn-row no-print" style="margin-top:0">
+            <button type="button" class="btn btn-outline btn-sm" id="btnExportCsvMonth">Xuất CSV Excel</button>
+            <button type="button" class="btn btn-outline btn-sm" onclick="window.print()">In báo cáo</button>
+          </div>
+        </div>
+        <div class="kpi-grid" id="kpiGridCore" style="margin-bottom:0"></div>
+      </div>
+
+      <div class="grid-2">
+        <div class="card">
+          <div class="card-header">
+            <div>
+              <h3 class="card-title">Tỷ lệ đẻ (%) theo ngày</h3>
+              <p class="card-sub">So với mục tiêu đặt ra (đường nét đứt)</p>
+            </div>
+          </div>
+          <div class="chart-box" id="chartLayRate"></div>
+          <div class="chart-legend">
+            <span class="legend-item"><span class="legend-swatch" style="background:#15623E"></span> Tỷ lệ đẻ thực tế (%)</span>
+            <span class="legend-item"><span class="legend-swatch" style="background:#D9822B"></span> Mục tiêu (%)</span>
+          </div>
+        </div>
+
+        <div class="card">
+          <div class="card-header">
+            <div>
+              <h3 class="card-title">Định mức cám (g/con/ngày)</h3>
+              <p class="card-sub">Vùng xanh là khoảng chuẩn cấu hình ở mục Chuồng</p>
+            </div>
+          </div>
+          <div class="chart-box" id="chartFeedIntake"></div>
+          <div class="chart-legend">
+            <span class="legend-item"><span class="legend-swatch" style="background:#2B7A54"></span> Đạt chuẩn</span>
+            <span class="legend-item"><span class="legend-swatch" style="background:#D9822B"></span> Dưới/vượt nhẹ</span>
+            <span class="legend-item"><span class="legend-swatch" style="background:#C53030"></span> Lệch nhiều</span>
+          </div>
+        </div>
+      </div>
+
+      <div class="grid-2 owner-only" id="ownerFinanceDash">
+        <div class="card">
+          <div class="card-header">
+            <div>
+              <h3 class="card-title">Kết quả tài chính tháng <span id="finMonthLabel"></span></h3>
+              <p class="card-sub">Phân biệt rõ giá vốn cám tiêu thụ và tiền nhập cám trong tháng</p>
+            </div>
+          </div>
+          <div class="stat-list" id="financeSummaryList"></div>
+        </div>
+
+        <div class="card">
+          <div class="card-header">
+            <div>
+              <h3 class="card-title">Cơ cấu Thu / Chi tháng</h3>
+              <p class="card-sub">So sánh nhanh doanh thu với các nhóm chi phí</p>
+            </div>
+          </div>
+          <div class="chart-box" id="chartFinance"></div>
+        </div>
+      </div>
+
+      <div class="card">
+        <div class="card-header">
+          <div>
+            <h3 class="card-title">Tồn kho hiện tại (Lũy kế toàn bộ)</h3>
+            <p class="card-sub">Tự động cộng nhập/thu và trừ cho ăn/xuất bán</p>
+          </div>
+        </div>
+        <div class="grid-2" id="stockSummaryArea"></div>
+      </div>
+    </section>
+
+    <!-- ========== TAB 2: DAILY LOG ========== -->
+    <section id="tab-daily" class="tab-panel">
+      <div class="card">
+        <div class="card-header">
+          <div>
+            <h2 class="card-title" id="dailyFormTitle">Ghi nhật ký cuối ngày</h2>
+            <p class="card-sub">Nhập nhanh trên điện thoại — mỗi ngày 1 dòng (chọn lại ngày cũ để sửa)</p>
+          </div>
+          <span class="badge badge-green" id="dailyHensBadge">Đàn hiện tại: 5.000 con</span>
+        </div>
+
+        <form id="dailyForm">
+          <div class="form-grid cols-3">
+            <div class="field">
+              <label for="dDate">Ngày ghi sổ</label>
+              <input type="date" id="dDate" class="input" required />
+            </div>
+            <div class="field">
+              <label for="dMortality">Gà chết (con)</label>
+              <input type="number" id="dMortality" class="input" min="0" step="1" value="0" inputmode="numeric" />
+            </div>
+            <div class="field">
+              <label for="dCulled">Gà loại / xuất loại (con)</label>
+              <input type="number" id="dCulled" class="input" min="0" step="1" value="0" inputmode="numeric" />
+            </div>
+          </div>
+
+          <div class="form-grid cols-2" style="margin-top:12px">
+            <div class="field">
+              <label for="dFeedBags">Số bao cám đổ ăn (<span id="dBagWeightLabel">25</span> kg/bao)</label>
+              <input type="number" id="dFeedBags" class="input" min="0" step="0.1" value="0" inputmode="decimal" />
+              <span class="hint">Nhập theo bao, app tự nhân ra kg (hoặc sửa ô kg bên cạnh).</span>
+            </div>
+            <div class="field">
+              <label for="dFeedKg">Tổng kg cám cho ăn</label>
+              <input type="number" id="dFeedKg" class="input" min="0" step="0.1" value="0" inputmode="decimal" />
+              <span class="hint">Có thể nhập trực tiếp nếu dùng cân hoặc cám silo.</span>
+            </div>
+          </div>
+
+          <div class="form-grid cols-3" style="margin-top:12px">
+            <div class="field">
+              <label for="dEggTrays">Trứng đạt (vỉ 30 quả)</label>
+              <input type="number" id="dEggTrays" class="input" min="0" step="1" value="0" inputmode="numeric" />
+            </div>
+            <div class="field">
+              <label for="dEggLoose">Trứng đạt lẻ (quả)</label>
+              <input type="number" id="dEggLoose" class="input" min="0" step="1" value="0" inputmode="numeric" />
+            </div>
+            <div class="field">
+              <label for="dEggCracked">Trứng dập / vỏ mềm (quả)</label>
+              <input type="number" id="dEggCracked" class="input" min="0" step="1" value="0" inputmode="numeric" />
+            </div>
+          </div>
+
+          <div class="field" style="margin-top:12px">
+            <label for="dNote">Ghi chú (thời tiết, vaccine, thuốc bổ...)</label>
+            <input type="text" id="dNote" class="input" placeholder="VD: Nắng nóng, pha vitamin C buổi trưa" />
+          </div>
+
+          <!-- Live auto-calculation preview -->
+          <div class="live-preview" id="dailyLivePreview">
+            <div class="lp-item"><span>Tổng trứng thu</span><strong id="lpTotalEggs">0 quả</strong></div>
+            <div class="lp-item"><span>Tỷ lệ đẻ (Hen-Day)</span><strong id="lpLayRate">0%</strong></div>
+            <div class="lp-item"><span>Định mức cám</span><strong id="lpFeedPerHen">0 g/con</strong></div>
+            <div class="lp-item"><span>Tỷ lệ trứng dập</span><strong id="lpCrackRate">0%</strong></div>
+          </div>
+
+          <div class="btn-row">
+            <button type="submit" class="btn btn-primary" style="flex:1;min-width:180px">Lưu nhật ký ngày</button>
+            <button type="button" class="btn btn-outline" id="btnResetDaily">Làm mới</button>
+          </div>
+        </form>
+      </div>
+
+      <div class="card">
+        <div class="card-header">
+          <div>
+            <h3 class="card-title">Lịch sử nhật ký tháng <span id="dailyTableMonth"></span></h3>
+            <p class="card-sub">Bấm Sửa để nạp lại lên biểu mẫu phía trên</p>
+          </div>
+          <span class="badge badge-blue" id="dailyCountBadge">0 ngày</span>
+        </div>
+        <div class="table-wrap">
+          <table>
+            <thead>
+              <tr>
+                <th>Ngày</th>
+                <th class="num">Gà đầu ngày</th>
+                <th class="num">Chết/Loại</th>
+                <th class="num">Cám (kg)</th>
+                <th class="num">g/con</th>
+                <th class="num">Trứng đạt</th>
+                <th class="num">Dập</th>
+                <th class="num">Tỷ lệ đẻ</th>
+                <th>Ghi chú</th>
+                <th class="center">Thao tác</th>
+              </tr>
+            </thead>
+            <tbody id="dailyTableBody"></tbody>
+          </table>
+        </div>
+      </div>
+    </section>
+
+    <!-- ========== TAB 3: FEED INVENTORY ========== -->
+    <section id="tab-feed" class="tab-panel">
+      <div class="kpi-grid" id="feedKpiGrid"></div>
+
+      <div class="card">
+        <div class="card-header">
+          <div>
+            <h2 class="card-title" id="feedFormTitle">Ghi nhận đợt nhập cám</h2>
+            <p class="card-sub">App tự cộng tồn kho và tính giá bình quân gia quyền cho tháng</p>
+          </div>
+        </div>
+        <form id="feedForm">
+          <input type="hidden" id="fEditId" />
+          <div class="form-grid cols-3">
+            <div class="field">
+              <label for="fDate">Ngày nhập</label>
+              <input type="date" id="fDate" class="input" required />
+            </div>
+            <div class="field">
+              <label for="fName">Tên / Mã cám</label>
+              <input type="text" id="fName" class="input" placeholder="VD: Cám gà đẻ 17% đạm" required />
+            </div>
+            <div class="field">
+              <label for="fSupplier">Đại lý / Nhà cung cấp</label>
+              <input type="text" id="fSupplier" class="input" placeholder="VD: Đại lý Thành Đạt" />
+            </div>
+          </div>
+
+          <div class="form-grid cols-3" style="margin-top:12px">
+            <div class="field">
+              <label for="fBags">Số bao nhập</label>
+              <input type="number" id="fBags" class="input" min="1" step="1" required inputmode="numeric" />
+            </div>
+            <div class="field">
+              <label for="fBagWeight">Trọng lượng / bao (kg)</label>
+              <input type="number" id="fBagWeight" class="input" min="1" step="0.5" value="25" required inputmode="decimal" />
+            </div>
+            <div class="field owner-only">
+              <label for="fPricePerBag">Giá nhập / bao (VNĐ)</label>
+              <input type="number" id="fPricePerBag" class="input" min="0" step="1000" value="290000" inputmode="numeric" />
+            </div>
+          </div>
+
+          <div class="field" style="margin-top:12px">
+            <label for="fNote">Ghi chú lô hàng</label>
+            <input type="text" id="fNote" class="input" placeholder="VD: Số lô, hạn dùng, đã thanh toán..." />
+          </div>
+
+          <div class="live-preview" style="grid-template-columns:repeat(2,1fr)">
+            <div class="lp-item"><span>Tổng khối lượng nhập</span><strong id="fpTotalKg">0 kg</strong></div>
+            <div class="lp-item owner-only"><span>Tổng tiền lô cám</span><strong id="fpTotalCost">0 đ</strong></div>
+          </div>
+
+          <div class="btn-row">
+            <button type="submit" class="btn btn-primary">Lưu phiếu nhập cám</button>
+            <button type="button" class="btn btn-outline" id="btnResetFeed">Hủy / Làm mới</button>
+          </div>
+        </form>
+      </div>
+
+      <div class="card">
+        <div class="card-header">
+          <h3 class="card-title">Lịch sử nhập cám (Toàn bộ)</h3>
+        </div>
+        <div class="table-wrap">
+          <table>
+            <thead>
+              <tr>
+                <th>Ngày</th>
+                <th>Loại cám</th>
+                <th>Đại lý</th>
+                <th class="num">Số bao</th>
+                <th class="num">Tổng kg</th>
+                <th class="num owner-only">Giá/bao</th>
+                <th class="num owner-only">Thành tiền</th>
+                <th class="center">Thao tác</th>
+              </tr>
+            </thead>
+            <tbody id="feedTableBody"></tbody>
+          </table>
+        </div>
+      </div>
+    </section>
+
+    <!-- ========== TAB 4: SALES & EXPENSES (OWNER ONLY) ========== -->
+    <section id="tab-finance" class="tab-panel owner-only">
+      <div class="seg-tabs">
+        <button type="button" class="seg-btn active" data-subtab="sales">Bán trứng &amp; Thu phụ</button>
+        <button type="button" class="seg-btn" data-subtab="expenses">Chi phí vận hành</button>
+        <button type="button" class="seg-btn" data-subtab="debts">Công nợ cần thu <span id="debtCountPill"></span></button>
+      </div>
+
+      <!-- Sub-tab: Sales -->
+      <div id="subtab-sales">
+        <div class="card">
+          <div class="card-header">
+            <div>
+              <h2 class="card-title" id="saleFormTitle">Ghi nhận bán hàng / xuất trứng</h2>
+              <p class="card-sub">Theo dõi cả trứng đạt, trứng dập, phân gà và gà loại</p>
+            </div>
+          </div>
+          <form id="saleForm">
+            <input type="hidden" id="sEditId" />
+            <div class="form-grid cols-3">
+              <div class="field">
+                <label for="sDate">Ngày bán</label>
+                <input type="date" id="sDate" class="input" required />
+              </div>
+              <div class="field">
+                <label for="sCategory">Mặt hàng</label>
+                <select id="sCategory" class="select">
+                  <option value="egg_good">Trứng đạt (tính vỉ 30 + lẻ)</option>
+                  <option value="egg_cracked">Trứng dập / vỏ mềm (quả)</option>
+                  <option value="manure">Bán phân gà (bao)</option>
+                  <option value="cull_hen">Bán gà loại (con)</option>
+                  <option value="other">Thu khác</option>
+                </select>
+              </div>
+              <div class="field">
+                <label for="sBuyer">Khách hàng / Thương lái</label>
+                <input type="text" id="sBuyer" class="input" placeholder="VD: Vựa trứng Minh Hà" />
+              </div>
+            </div>
+
+            <div class="form-grid cols-3" style="margin-top:12px" id="saleEggQtyRow">
+              <div class="field">
+                <label for="sTrays">Số vỉ (30 quả/vỉ)</label>
+                <input type="number" id="sTrays" class="input" min="0" step="1" value="0" inputmode="numeric" />
+              </div>
+              <div class="field">
+                <label for="sLoose">Số quả lẻ</label>
+                <input type="number" id="sLoose" class="input" min="0" step="1" value="0" inputmode="numeric" />
+              </div>
+              <div class="field">
+                <label for="sPriceMode">Cách tính đơn giá</label>
+                <select id="sPriceMode" class="select">
+                  <option value="per_egg">VNĐ / 1 quả</option>
+                  <option value="per_tray">VNĐ / 1 vỉ (30 quả)</option>
+                </select>
+              </div>
+            </div>
+
+            <div class="form-grid cols-2" style="margin-top:12px;display:none" id="saleOtherQtyRow">
+              <div class="field">
+                <label for="sQtyUnit" id="sQtyUnitLabel">Số lượng</label>
+                <input type="number" id="sQtyUnit" class="input" min="0" step="1" value="0" inputmode="numeric" />
+              </div>
+              <div class="field">
+                <label for="sUnitNote">Đơn vị tính</label>
+                <input type="text" id="sUnitNote" class="input" value="bao" />
+              </div>
+            </div>
+
+            <div class="form-grid cols-3" style="margin-top:12px">
+              <div class="field">
+                <label for="sUnitPrice">Đơn giá (VNĐ)</label>
+                <input type="number" id="sUnitPrice" class="input" min="0" step="100" value="2300" inputmode="numeric" />
+              </div>
+              <div class="field">
+                <label for="sStatus">Trạng thái thanh toán</label>
+                <select id="sStatus" class="select">
+                  <option value="paid">Đã thu tiền</option>
+                  <option value="debt">Công nợ (chưa thu)</option>
+                </select>
+              </div>
+              <div class="field">
+                <label for="sNote">Ghi chú</label>
+                <input type="text" id="sNote" class="input" placeholder="VD: Chuyển khoản / tiền mặt" />
+              </div>
+            </div>
+
+            <div class="live-preview" style="grid-template-columns:repeat(2,1fr)">
+              <div class="lp-item"><span>Tổng số lượng quy đổi</span><strong id="spQtyText">0 quả</strong></div>
+              <div class="lp-item"><span>Thành tiền</span><strong id="spTotalMoney">0 đ</strong></div>
+            </div>
+
+            <div class="btn-row">
+              <button type="submit" class="btn btn-primary">Lưu phiếu bán hàng</button>
+              <button type="button" class="btn btn-outline" id="btnResetSale">Hủy / Làm mới</button>
+            </div>
+          </form>
+        </div>
+
+        <div class="card">
+          <div class="card-header">
+            <h3 class="card-title">Lịch sử bán hàng tháng <span id="salesTableMonth"></span></h3>
+          </div>
+          <div class="table-wrap">
+            <table>
+              <thead>
+                <tr>
+                  <th>Ngày</th>
+                  <th>Mặt hàng</th>
+                  <th>Khách / Thương lái</th>
+                  <th class="num">Số lượng</th>
+                  <th class="num">Thành tiền</th>
+                  <th class="center">Thanh toán</th>
+                  <th class="center">Thao tác</th>
+                </tr>
+              </thead>
+              <tbody id="salesTableBody"></tbody>
+            </table>
+          </div>
+        </div>
+      </div>
+
+      <!-- Sub-tab: Expenses -->
+      <div id="subtab-expenses" style="display:none">
+        <div class="card">
+          <div class="card-header">
+            <div>
+              <h2 class="card-title" id="expFormTitle">Ghi nhận chi phí vận hành khác</h2>
+              <p class="card-sub">Không nhập tiền cám ở đây (đã quản lý riêng ở tab Kho cám để tránh tính trùng)</p>
+            </div>
+          </div>
+          <form id="expForm">
+            <input type="hidden" id="eEditId" />
+            <div class="form-grid cols-3">
+              <div class="field">
+                <label for="eDate">Ngày chi</label>
+                <input type="date" id="eDate" class="input" required />
+              </div>
+              <div class="field">
+                <label for="eCategory">Hạng mục</label>
+                <select id="eCategory" class="select">
+                  <option value="electric">Tiền điện</option>
+                  <option value="water">Tiền nước</option>
+                  <option value="labor">Nhân công</option>
+                  <option value="medicine">Thuốc / Vaccine / Khoáng</option>
+                  <option value="other">Chi phí khác (vỉ giấy, sửa chữa...)</option>
+                </select>
+              </div>
+              <div class="field">
+                <label for="eAmount">Số tiền (VNĐ)</label>
+                <input type="number" id="eAmount" class="input" min="0" step="1000" required inputmode="numeric" />
+              </div>
+            </div>
+            <div class="field" style="margin-top:12px">
+              <label for="eNote">Nội dung chi</label>
+              <input type="text" id="eNote" class="input" placeholder="VD: Tiền điện chuồng tháng 12" />
+            </div>
+            <div class="btn-row">
+              <button type="submit" class="btn btn-primary">Lưu khoản chi</button>
+              <button type="button" class="btn btn-outline" id="btnResetExp">Hủy / Làm mới</button>
+            </div>
+          </form>
+        </div>
+
+        <div class="card">
+          <div class="card-header">
+            <h3 class="card-title">Chi phí tháng <span id="expTableMonth"></span></h3>
+            <strong id="expMonthTotalBadge" style="color:var(--danger)">0 đ</strong>
+          </div>
+          <div class="table-wrap">
+            <table>
+              <thead>
+                <tr>
+                  <th>Ngày</th>
+                  <th>Hạng mục</th>
+                  <th>Nội dung</th>
+                  <th class="num">Số tiền</th>
+                  <th class="center">Thao tác</th>
+                </tr>
+              </thead>
+              <tbody id="expTableBody"></tbody>
+            </table>
+          </div>
+        </div>
+      </div>
+
+      <!-- Sub-tab: Debts -->
+      <div id="subtab-debts" style="display:none">
+        <div class="card">
+          <div class="card-header">
+            <div>
+              <h3 class="card-title">Danh sách công nợ chưa thu (Tất cả các tháng)</h3>
+              <p class="card-sub">Bấm "Đã thu" khi thương lái thanh toán xong</p>
+            </div>
+            <strong id="debtTotalAllBadge" style="color:var(--danger);font-size:17px">0 đ</strong>
+          </div>
+          <div class="table-wrap">
+            <table>
+              <thead>
+                <tr>
+                  <th>Ngày bán</th>
+                  <th>Khách / Thương lái</th>
+                  <th>Mặt hàng</th>
+                  <th class="num">Số tiền</th>
+                  <th>Ghi chú</th>
+                  <th class="center">Thao tác</th>
+                </tr>
+              </thead>
+              <tbody id="debtTableBody"></tbody>
+            </table>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- ========== TAB 5: COOP SETTINGS & FIREBASE ========== -->
+    <section id="tab-settings" class="tab-panel">
+      <!-- Coop Profile -->
+      <div class="card">
+        <div class="card-header">
+          <div>
+            <h2 class="card-title">Thông tin chuồng &amp; lứa gà</h2>
+            <p class="card-sub">Điều chỉnh số lượng ban đầu, ngày nhập đàn, tuần tuổi và ngưỡng cảnh báo</p>
+          </div>
+        </div>
+        <form id="coopForm">
+          <div class="form-grid cols-2">
+            <div class="field">
+              <label for="cName">Tên chuồng / Lứa gà</label>
+              <input type="text" id="cName" class="input" required />
+            </div>
+            <div class="field">
+              <label for="cBreed">Giống gà</label>
+              <input type="text" id="cBreed" class="input" placeholder="VD: Isa Brown, Hy-Line Brown..." />
+            </div>
+          </div>
+
+          <div class="form-grid cols-3" style="margin-top:12px">
+            <div class="field">
+              <label for="cInitial">Số gà ban đầu (con)</label>
+              <input type="number" id="cInitial" class="input" min="1" step="1" required />
+            </div>
+            <div class="field">
+              <label for="cStartDate">Ngày nhập đàn vào chuồng</label>
+              <input type="date" id="cStartDate" class="input" required />
+            </div>
+            <div class="field">
+              <label for="cStartAgeWeeks">Tuổi gà lúc nhập đàn (tuần)</label>
+              <input type="number" id="cStartAgeWeeks" class="input" min="0" max="150" step="1" value="18" />
+              <span class="hint">VD: mua hậu bị 18 tuần thì điền 18</span>
+            </div>
+          </div>
+
+          <div class="form-grid cols-3" style="margin-top:12px">
+            <div class="field">
+              <label for="cBagWeight">Quy cách bao cám (kg/bao)</label>
+              <input type="number" id="cBagWeight" class="input" min="1" step="0.5" value="25" />
+            </div>
+            <div class="field">
+              <label for="cFeedAlertDays">Cảnh báo cám sắp hết (ngày)</label>
+              <input type="number" id="cFeedAlertDays" class="input" min="1" max="30" step="1" value="5" />
+            </div>
+            <div class="field">
+              <label for="cTargetRate">Mục tiêu tỷ lệ đẻ (%)</label>
+              <input type="number" id="cTargetRate" class="input" min="10" max="100" step="1" value="90" />
+            </div>
+          </div>
+
+          <div class="form-grid cols-3" style="margin-top:12px">
+            <div class="field">
+              <label for="cFeedLow">Định mức cám chuẩn từ (g/con)</label>
+              <input type="number" id="cFeedLow" class="input" min="50" max="200" step="1" value="105" />
+            </div>
+            <div class="field">
+              <label for="cFeedHigh">Đến (g/con)</label>
+              <input type="number" id="cFeedHigh" class="input" min="50" max="200" step="1" value="115" />
+            </div>
+            <div class="field owner-only">
+              <label for="cOwnerPin">Mã PIN khóa chế độ Chủ trại</label>
+              <input type="password" id="cOwnerPin" class="input" maxlength="8" placeholder="VD: 1234 (để trống = không khóa)" />
+              <span class="hint">Chỉ ẩn giao diện tiện lợi trên máy, không thay thế bảo mật Firebase Auth.</span>
+            </div>
+          </div>
+
+          <div class="btn-row">
+            <button type="submit" class="btn btn-primary">Lưu thông tin chuồng</button>
+          </div>
+        </form>
+      </div>
+
+      <!-- Firebase Cloud Sync -->
+      <div class="card owner-only">
+        <div class="card-header">
+          <div>
+            <h2 class="card-title">Kết nối Google Firebase (Cloud Firestore)</h2>
+            <p class="card-sub">Dùng chung dữ liệu real-time giữa điện thoại chủ trại, quản lý và máy tính</p>
+          </div>
+          <span class="badge badge-amber" id="fbStatusBadge">Chưa kết nối</span>
+        </div>
+
+        <div class="note-box">
+          <strong>Cách lấy <code>firebaseConfig</code>:</strong> Vào <strong>Firebase Console</strong> → tạo Project → bật <strong>Cloud Firestore</strong> (gói Spark miễn phí) → nhấn biểu tượng Web (<code>&lt;/&gt;</code>) để tạo Web App → sao chép đoạn <code>firebaseConfig = { ... }</code> dán vào ô bên dưới.
+        </div>
+
+        <div class="form-grid cols-2" style="margin-top:12px">
+          <div class="field">
+            <label for="fbCoopId">Mã chuồng trên Firebase (coopId)</label>
+            <input type="text" id="fbCoopId" class="input" value="chuong-1" placeholder="chuong-1" />
+            <span class="hint">Sau này mở thêm Chuồng 2 chỉ cần đổi mã thành <code>chuong-2</code>.</span>
+          </div>
+          <div class="field">
+            <label for="fbRequireAuth">Chế độ đăng nhập Firebase Auth</label>
+            <select id="fbRequireAuth" class="select">
+              <option value="none">Không đăng nhập (chỉ dùng thử nghiệm)</option>
+              <option value="email">Đăng nhập Email / Mật khẩu (khuyên dùng)</option>
+            </select>
+          </div>
+        </div>
+
+        <div class="field" style="margin-top:12px">
+          <label for="fbConfigInput">Dán cấu hình <code>firebaseConfig</code> (JSON hoặc đoạn JS từ Firebase)</label>
+          <textarea id="fbConfigInput" class="textarea input-code" placeholder='{
+  apiKey: "AIzaSy...",
+  authDomain: "ten-du-an.firebaseapp.com",
+  projectId: "ten-du-an",
+  storageBucket: "ten-du-an.firebasestorage.app",
+  messagingSenderId: "123456789",
+  appId: "1:123456789:web:abcdef"
+}'></textarea>
+        </div>
+
+        <div id="fbAuthBox" style="display:none; margin-top:12px; padding:12px; background:var(--surface-soft); border:1px solid var(--border); border-radius:10px">
+          <div style="font-weight:700;margin-bottom:8px" id="fbAuthStateText">Chưa đăng nhập Firebase Auth</div>
+          <div class="form-grid cols-2" id="fbAuthFormFields">
+            <input type="email" id="fbEmail" class="input" placeholder="Email đăng nhập" />
+            <input type="password" id="fbPass" class="input" placeholder="Mật khẩu" />
+          </div>
+          <div class="btn-row">
+            <button type="button" class="btn btn-primary btn-sm" id="btnFbSignIn">Đăng nhập</button>
+            <button type="button" class="btn btn-outline btn-sm" id="btnFbSignOut" style="display:none">Đăng xuất</button>
+          </div>
+        </div>
+
+        <div class="btn-row">
+          <button type="button" class="btn btn-primary" id="btnFbSaveConnect">Lưu &amp; Kết nối Firebase</button>
+          <button type="button" class="btn btn-accent" id="btnFbPushLocal">Đẩy dữ liệu máy lên Firebase</button>
+          <button type="button" class="btn btn-soft-danger" id="btnFbDisconnect">Ngắt kết nối (về nội bộ)</button>
+        </div>
+
+        <details style="margin-top:14px">
+          <summary style="cursor:pointer;font-weight:700;font-size:13.5px;color:var(--primary)">Xem mẫu Firestore Security Rules &amp; mẹo gắn sẵn cấu hình khi đưa lên Vercel</summary>
+          <p style="font-size:13px;color:var(--text-muted);margin:8px 0 4px"><strong>1. Security Rules (khi bật Email/Password Auth):</strong></p>
+          <div class="code-block">rules_version = '2';
+service cloud.firestore {
+  match /databases/{database}/documents {
+    match /coops/{coopId}/{document=**} {
+      allow read, write: if request.auth != null;
+    }
+  }
+}</div>
+          <p style="font-size:13px;color:var(--text-muted);margin:8px 0 4px"><strong>2. Gắn sẵn config cho mọi điện thoại khi đưa lên Vercel:</strong><br/>Mở file <code>index.html</code> bằng Notepad hoặc VS Code, tìm dòng <code>const DEFAULT_FIREBASE_CONFIG = null;</code> gần đầu thẻ <code>&lt;script&gt;</code> và thay <code>null</code> bằng object <code>firebaseConfig</code> của anh.</p>
+          <p style="font-size:13px;color:var(--text-muted);margin:8px 0 4px"><strong>3. Cách đưa file lên Vercel lấy đường link:</strong><br/>Truy cập <strong>vercel.com/drop</strong> → kéo thả file <code>index.html</code> vào → bấm Deploy (nên đăng nhập tài khoản Vercel miễn phí để link tồn tại lâu dài).</p>
+        </details>
+      </div>
+
+      <!-- Backup & Data Management -->
+      <div class="card owner-only">
+        <div class="card-header">
+          <div>
+            <h2 class="card-title">Sao lưu &amp; Quản lý dữ liệu</h2>
+            <p class="card-sub">Nên xuất file JSON dự phòng mỗi cuối tháng</p>
+          </div>
+        </div>
+        <div class="btn-row" style="margin-top:0">
+          <button type="button" class="btn btn-outline" id="btnBackupJson">Tải file sao lưu (.json)</button>
+          <label class="btn btn-outline" style="cursor:pointer">
+            Khôi phục từ (.json)
+            <input type="file" id="inputRestoreJson" accept=".json,application/json" style="display:none" />
+          </label>
+          <button type="button" class="btn btn-outline" id="btnReloadDemo">Nạp lại dữ liệu mẫu 5.000 con</button>
+          <button type="button" class="btn btn-soft-danger" id="btnClearAllData">Xóa dữ liệu mẫu để nhập thật</button>
+        </div>
+      </div>
+    </section>
+  </main>
+
+  <!-- MOBILE BOTTOM NAVIGATION -->
+  <nav class="mobile-nav" aria-label="Điều hướng điện thoại">
+    <button type="button" class="mob-tab active" data-tab="dashboard">
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="3" y="3" width="7" height="9" rx="1.5"/><rect x="14" y="3" width="7" height="5" rx="1.5"/><rect x="14" y="12" width="7" height="9" rx="1.5"/><rect x="3" y="16" width="7" height="5" rx="1.5"/></svg>
+      <span>Tổng quan</span>
+    </button>
+    <button type="button" class="mob-tab" data-tab="daily">
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M9 5H7a2 2 0 0 0-2 2v12a2 2 0 0 0 2 2h10a2 2 0 0 0 2-2V7a2 2 0 0 0-2-2h-2"/><rect x="9" y="3" width="6" height="4" rx="1"/><path d="M9 12h6M9 16h4"/></svg>
+      <span>Nhật ký</span>
+    </button>
+    <button type="button" class="mob-tab" data-tab="feed">
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M21 8a2 2 0 0 0-1-1.73l-7-4a2 2 0 0 0-2 0l-7 4A2 2 0 0 0 3 8v8a2 2 0 0 0 1 1.73l7 4a2 2 0 0 0 2 0l7-4A2 2 0 0 0 21 16Z"/><path d="m3.3 7 8.7 5 8.7-5M12 22V12"/></svg>
+      <span>Kho cám</span>
+    </button>
+    <button type="button" class="mob-tab owner-only" data-tab="finance">
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M12 2v20M17 5H9.5a3.5 3.5 0 0 0 0 7h5a3.5 3.5 0 0 1 0 7H6"/></svg>
+      <span>Bán &amp; Chi</span>
+    </button>
+    <button type="button" class="mob-tab" data-tab="settings">
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 1 1-2.83 2.83l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 1 1-4 0v-.09a1.65 1.65 0 0 0-1-1.51 1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 1 1-2.83-2.83l.06-.06a1.65 1.65 0 0 0 .33-1.82 1.65 1.65 0 0 0-1.51-1H3a2 2 0 1 1 0-4h.09a1.65 1.65 0 0 0 1.51-1 1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 1 1 2.83-2.83l.06.06a1.65 1.65 0 0 0 1.82.33H9a1.65 1.65 0 0 0 1-1.51V3a2 2 0 1 1 4 0v.09a1.65 1.65 0 0 0 1 1.51 1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 1 1 2.83 2.83l-.06.06a1.65 1.65 0 0 0-.33 1.82V9c.26.6.85 1 1.51 1H21a2 2 0 1 1 0 4h-.09c-.66 0-1.25.4-1.51 1Z"/></svg>
+      <span>Cài đặt</span>
+    </button>
+  </nav>
+
+  <!-- PIN MODAL -->
+  <div class="modal-backdrop" id="pinModal">
+    <div class="modal">
+      <h3>Nhập mã PIN Chủ trại</h3>
+      <p style="font-size:13.5px;color:var(--text-muted);margin:0 0 12px">Mở khóa màn hình Giá tiền, Bán hàng, Chi phí và Cài đặt Firebase.</p>
+      <input type="password" id="pinModalInput" class="input" placeholder="Nhập mã PIN..." maxlength="8" inputmode="numeric" />
+      <div class="btn-row">
+        <button type="button" class="btn btn-primary" id="btnConfirmPin" style="flex:1">Xác nhận</button>
+        <button type="button" class="btn btn-outline" id="btnCancelPin">Hủy</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- TOASTS -->
+  <div class="toast-wrap" id="toastWrap"></div>
+
+  <script>
+    // =========================================================================
+    // CẤU HÌNH MẶC ĐỊNH KHI ĐƯA LÊN VERCEL (Tùy chọn)
+    // Muốn MỌI điện thoại mở link Vercel tự động kết nối Firebase của anh:
+    // Thay null bằng object firebaseConfig từ Firebase Console. Ví dụ:
+    // const DEFAULT_FIREBASE_CONFIG = { apiKey: "...", authDomain: "...", ... };
+    // =========================================================================
+    const DEFAULT_FIREBASE_CONFIG = null;
+    const DEFAULT_COOP_ID = "chuong-1";
+    const FIREBASE_SDK_VERSION = "13.5.1";
+
+    const STORAGE_KEY_DATA = "poultry_5000_data_v1";
+    const STORAGE_KEY_FB = "poultry_5000_fbcfg_v1";
+    const STORAGE_KEY_ROLE = "poultry_5000_role_v1";
+
+    // App State
+    let state = null;
+    let selectedMonth = getTodayISO().slice(0, 7);
+    let currentRole = localStorage.getItem(STORAGE_KEY_ROLE) || "owner"; // 'owner' | 'worker'
+    let fbRuntime = {
+      connected: false,
+      mode: "local", // 'local' | 'connecting' | 'online' | 'auth_needed' | 'error'
+      message: "Nội bộ",
+      db: null,
+      auth: null,
+      user: null,
+      sdk: null,
+      authSdk: null,
+      unsubs: [],
+      coopId: DEFAULT_COOP_ID,
+      requireAuth: "none"
+    };
+
+    // Helpers
+    function getTodayISO() {
+      const d = new Date();
+      const y = d.getFullYear();
+      const m = String(d.getMonth() + 1).padStart(2, "0");
+      const day = String(d.getDate()).padStart(2, "0");
+      return `${y}-${m}-${day}`;
+    }
+
+    function addDaysISO(iso, delta) {
+      const [y, m, d] = iso.split("-").map(Number);
+      const dt = new Date(y, m - 1, d + delta);
+      return `${dt.getFullYear()}-${String(dt.getMonth() + 1).padStart(2, "0")}-${String(dt.getDate()).padStart(2, "0")}`;
+    }
+
+    function diffDaysISO(isoA, isoB) {
+      const [ya, ma, da] = isoA.split("-").map(Number);
+      const [yb, mb, db] = isoB.split("-").map(Number);
+      return Math.round((new Date(yb, mb - 1, db) - new Date(ya, ma - 1, da)) / 86400000);
+    }
+
+    function formatDateVN(iso) {
+      if (!iso) return "";
+      const [y, m, d] = iso.split("-");
+      return `${d}/${m}/${y}`;
+    }
+
+    function formatDateShort(iso) {
+      if (!iso) return "";
+      const [, m, d] = iso.split("-");
+      return `${d}/${m}`;
+    }
+
+    function formatMonthVN(ym) {
+      if (!ym) return "";
+      const [y, m] = ym.split("-");
+      return `${m}/${y}`;
+    }
+
+    function fmtNum(n, digits = 0) {
+      const val = Number(n) || 0;
+      return val.toLocaleString("vi-VN", {
+        minimumFractionDigits: digits,
+        maximumFractionDigits: digits
+      });
+    }
+
+    function fmtMoney(n) {
+      return fmtNum(Math.round(Number(n) || 0)) + " đ";
+    }
+
+    function fmtTrays(totalEggs) {
+      const t = Math.floor(totalEggs / 30);
+      const l = Math.abs(totalEggs % 30);
+      if (totalEggs < 0) {
+        const negT = Math.floor(Math.abs(totalEggs) / 30);
+        return `-${fmtNum(negT)} vỉ ${l > 0 ? l + " q" : ""}`.trim();
+      }
+      return `${fmtNum(t)} vỉ${l > 0 ? " + " + l + " q" : ""}`;
+    }
+
+    function escHtml(str) {
+      return String(str ?? "").replace(/[&<>"']/g, s => ({
+        "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;"
+      }[s]));
+    }
+
+    function genId(prefix = "id") {
+      return `${prefix}_${Date.now()}_${Math.random().toString(36).slice(2, 7)}`;
+    }
+
+    function showToast(msg, type = "") {
+      const wrap = document.getElementById("toastWrap");
+      const el = document.createElement("div");
+      el.className = "toast " + type;
+      el.textContent = msg;
+      wrap.appendChild(el);
+      setTimeout(() => {
+        el.style.opacity = "0";
+        el.style.transition = "opacity 0.25s";
+        setTimeout(() => el.remove(), 260);
+      }, 2800);
+    }
+
+    // =========================================================================
+    // DỮ LIỆU MẪU THỰC TẾ CHO 1 CHUỒNG 5.000 GÀ ĐẺ (14 NGÀY GẦN NHẤT)
+    // =========================================================================
+    function createDemoData() {
+      const today = getTodayISO();
+      const thisMonth = today.slice(0, 7);
+      const startDate = addDaysISO(today, -95); // Đã nhập chuồng ~13.5 tuần trước -> hiện ~31 tuần tuổi
+
+      const dailyLogs = [];
+      const pattern = [
+        { dead: 1, cull: 0, bags: 22.0, trays: 152, loose: 18, crack: 36, note: "Thời tiết mát, gà ăn khỏe" },
+        { dead: 0, cull: 0, bags: 21.5, trays: 151, loose: 24, crack: 32, note: "" },
+        { dead: 2, cull: 0, bags: 22.0, trays: 153, loose: 5, crack: 41, note: "Pha điện giải buổi trưa" },
+        { dead: 1, cull: 1, bags: 21.8, trays: 152, loose: 12, crack: 35, note: "Loại 1 con gầy chân yếu" },
+        { dead: 0, cull: 0, bags: 22.0, trays: 154, loose: 9, crack: 29, note: "" },
+        { dead: 1, cull: 0, bags: 21.6, trays: 151, loose: 15, crack: 38, note: "Nhặt trứng 3 lượt/ngày" },
+        { dead: 1, cull: 0, bags: 21.5, trays: 150, loose: 22, crack: 44, note: "Trời trở gió buổi sáng" },
+        { dead: 2, cull: 0, bags: 21.0, trays: 148, loose: 16, crack: 52, note: "Bổ sung khoáng canxi nước" },
+        { dead: 0, cull: 0, bags: 21.6, trays: 149, loose: 28, crack: 40, note: "" },
+        { dead: 1, cull: 0, bags: 22.0, trays: 152, loose: 4, crack: 34, note: "" },
+        { dead: 1, cull: 0, bags: 22.0, trays: 152, loose: 20, crack: 31, note: "Vệ sinh máng uống" },
+        { dead: 0, cull: 1, bags: 21.8, trays: 153, loose: 11, crack: 30, note: "" },
+        { dead: 1, cull: 0, bags: 22.0, trays: 153, loose: 18, crack: 28, note: "Đàn ổn định đỉnh đẻ" },
+        { dead: 0, cull: 0, bags: 21.8, trays: 152, loose: 25, crack: 33, note: "Sát trùng lối đi cuối tuần" }
+      ];
+
+      for (let i = 0; i < pattern.length; i++) {
+        const dt = addDaysISO(today, -(pattern.length - 1 - i));
+        const p = pattern[i];
+        const feedKg = Number((p.bags * 25).toFixed(1));
+        const eggGoodTotal = p.trays * 30 + p.loose;
+        dailyLogs.push({
+          id: dt,
+          date: dt,
+          mortality: p.dead,
+          culled: p.cull,
+          feedBags: p.bags,
+          feedKg,
+          eggGoodTrays: p.trays,
+          eggGoodLoose: p.loose,
+          eggCracked: p.crack,
+          eggGoodTotal,
+          eggTotal: eggGoodTotal + p.crack,
+          note: p.note,
+          updatedAt: Date.now()
+        });
+      }
+
+      const feedImports = [
+        {
+          id: "fi_demo_1",
+          date: addDaysISO(today, -16),
+          name: "Cám gà đẻ 17% đạm (Lô 1)",
+          supplier: "Đại lý Thành Đạt",
+          bags: 220,
+          bagWeightKg: 25,
+          totalKg: 5500,
+          pricePerBag: 288000,
+          totalCost: 220 * 288000,
+          note: "Dữ liệu mẫu"
+        },
+        {
+          id: "fi_demo_2",
+          date: addDaysISO(today, -4),
+          name: "Cám gà đẻ 17% đạm (Lô 2)",
+          supplier: "Đại lý Thành Đạt",
+          bags: 180,
+          bagWeightKg: 25,
+          totalKg: 4500,
+          pricePerBag: 292000,
+          totalCost: 180 * 292000,
+          note: "Dữ liệu mẫu — còn khoảng 4 ngày ăn để minh họa cảnh báo"
+        }
+      ];
+
+      const sales = [
+        {
+          id: "sa_demo_1",
+          date: addDaysISO(today, -10),
+          category: "egg_good",
+          qtyTrays: 600,
+          qtyLoose: 0,
+          qtyUnit: 18000,
+          unitLabel: "quả",
+          priceMode: "per_egg",
+          unitPrice: 2350,
+          totalAmount: 18000 * 2350,
+          buyer: "Vựa trứng Minh Hà",
+          status: "paid",
+          note: "Chuyển khoản"
+        },
+        {
+          id: "sa_demo_2",
+          date: addDaysISO(today, -4),
+          category: "egg_good",
+          qtyTrays: 750,
+          qtyLoose: 0,
+          qtyUnit: 22500,
+          unitLabel: "quả",
+          priceMode: "per_egg",
+          unitPrice: 2400,
+          totalAmount: 22500 * 2400,
+          buyer: "Thương lái Anh Tuấn",
+          status: "debt",
+          note: "Hẹn thanh toán cuối tuần"
+        },
+        {
+          id: "sa_demo_3",
+          date: addDaysISO(today, -3),
+          category: "egg_cracked",
+          qtyTrays: 0,
+          qtyLoose: 0,
+          qtyUnit: 420,
+          unitLabel: "quả",
+          priceMode: "per_egg",
+          unitPrice: 1200,
+          totalAmount: 420 * 1200,
+          buyer: "Tiệm bánh Cô Ba",
+          status: "paid",
+          note: "Thu tiền mặt"
+        },
+        {
+          id: "sa_demo_4",
+          date: addDaysISO(today, -2),
+          category: "manure",
+          qtyTrays: 0,
+          qtyLoose: 0,
+          qtyUnit: 180,
+          unitLabel: "bao",
+          priceMode: "unit",
+          unitPrice: 22000,
+          totalAmount: 180 * 22000,
+          buyer: "Vườn cà phê chú Bảy",
+          status: "paid",
+          note: "Dọn phân chuồng đợt 1"
+        }
+      ];
+
+      const expenses = [
+        {
+          id: "ex_demo_1",
+          date: `${thisMonth}-05`,
+          category: "electric",
+          amount: 4200000,
+          note: "Tiền điện quạt thông gió & chiếu sáng (mẫu)"
+        },
+        {
+          id: "ex_demo_2",
+          date: `${thisMonth}-07`,
+          category: "medicine",
+          amount: 3150000,
+          note: "Khoáng canxi, men tiêu hóa & sát trùng (mẫu)"
+        },
+        {
+          id: "ex_demo_3",
+          date: `${thisMonth}-10`,
+          amount: 6500000,
+          category: "labor",
+          note: "Tạm ứng lương 1 công nhân chuồng (mẫu)"
+        },
+        {
+          id: "ex_demo_4",
+          date: `${thisMonth}-12`,
+          category: "water",
+          amount: 550000,
+          note: "Chi phí bơm nước & xử lý nước uống (mẫu)"
+        }
+      ];
+
+      return {
+        isDemo: true,
+        coop: {
+          name: "Chuồng 1 – Gà Đẻ 5.000",
+          breed: "Isa Brown",
+          initialCount: 5000,
+          startDate,
+          startAgeWeeks: 18,
+          bagWeightKg: 25,
+          feedAlertDays: 5,
+          targetRate: 90,
+          feedLow: 105,
+          feedHigh: 115,
+          ownerPin: ""
+        },
+        dailyLogs,
+        feedImports,
+        sales,
+        expenses
+      };
+    }
+
+    function createEmptyData() {
+      const today = getTodayISO();
+      return {
+        isDemo: false,
+        coop: {
+          name: state?.coop?.name || "Chuồng 1 – Gà Đẻ 5.000",
+          breed: state?.coop?.breed || "Isa Brown",
+          initialCount: state?.coop?.initialCount || 5000,
+          startDate: today,
+          startAgeWeeks: 18,
+          bagWeightKg: 25,
+          feedAlertDays: 5,
+          targetRate: 90,
+          feedLow: 105,
+          feedHigh: 115,
+          ownerPin: state?.coop?.ownerPin || ""
+        },
+        dailyLogs: [],
+        feedImports: [],
+        sales: [],
+        expenses: []
+      };
+    }
+
+    function loadLocalState() {
+      try {
+        const raw = localStorage.getItem(STORAGE_KEY_DATA);
+        if (raw) {
+          const parsed = JSON.parse(raw);
+          if (parsed && parsed.coop) return parsed;
+        }
+      } catch (e) {}
+      const demo = createDemoData();
+      localStorage.setItem(STORAGE_KEY_DATA, JSON.stringify(demo));
+      return demo;
+    }
+
+    function saveLocalState() {
+      try {
+        localStorage.setItem(STORAGE_KEY_DATA, JSON.stringify(state));
+      } catch (e) {
+        showToast("Bộ nhớ trình duyệt đầy, hãy sao lưu JSON!", "err");
+      }
+    }
+
+    // =========================================================================
+    // TÍNH TOÁN CHỈ SỐ CỐT LÕI & TỒN KHO
+    // =========================================================================
+    function getHensStartOfDate(dateIso) {
+      const lostBefore = state.dailyLogs
+        .filter(r => r.date < dateIso)
+        .reduce((acc, r) => acc + (Number(r.mortality) || 0) + (Number(r.culled) || 0), 0);
+      return Math.max(0, (Number(state.coop.initialCount) || 0) - lostBefore);
+    }
+
+    function computeMetrics(monthYm) {
+      const allLogs = [...state.dailyLogs].sort((a, b) => a.date.localeCompare(b.date));
+      const monthLogs = allLogs.filter(r => r.date.startsWith(monthYm));
+      const totalLostAll = allLogs.reduce((s, r) => s + (Number(r.mortality) || 0) + (Number(r.culled) || 0), 0);
+      const currentHens = Math.max(0, (Number(state.coop.initialCount) || 0) - totalLostAll);
+
+      // Tuổi tuần tính đến hôm nay
+      const ageDaysTotal = (Number(state.coop.startAgeWeeks) || 0) * 7 + Math.max(0, diffDaysISO(state.coop.startDate, getTodayISO()));
+      const ageWeeks = Math.floor(ageDaysTotal / 7);
+      const ageRemDays = ageDaysTotal % 7;
+
+      // Kho cám toàn bộ
+      const totalFeedImportedKg = state.feedImports.reduce((s, f) => s + (Number(f.totalKg) || 0), 0);
+      const totalFeedImportedCost = state.feedImports.reduce((s, f) => s + (Number(f.totalCost) || 0), 0);
+      const totalFeedUsedAllKg = allLogs.reduce((s, r) => s + (Number(r.feedKg) || 0), 0);
+      const feedStockKg = totalFeedImportedKg - totalFeedUsedAllKg;
+      const weightedFeedPricePerKg = totalFeedImportedKg > 0 ? totalFeedImportedCost / totalFeedImportedKg : 0;
+
+      // Trung bình ăn 7 ngày gần nhất
+      const last7 = allLogs.slice(-7);
+      const avgDailyFeed7 = last7.length > 0
+        ? last7.reduce((s, r) => s + (Number(r.feedKg) || 0), 0) / last7.length
+        : (currentHens * ((Number(state.coop.feedLow) + Number(state.coop.feedHigh)) / 2)) / 1000;
+      const feedDaysLeft = avgDailyFeed7 > 0 ? feedStockKg / avgDailyFeed7 : 0;
+
+      // Trứng tồn kho toàn bộ (chỉ trứng đạt)
+      const totalGoodEggsAll = allLogs.reduce((s, r) => s + (Number(r.eggGoodTotal) || 0), 0);
+      const totalCrackedAll = allLogs.reduce((s, r) => s + (Number(r.eggCracked) || 0), 0);
+      const totalGoodEggsSold = state.sales
+        .filter(x => x.category === "egg_good")
+        .reduce((s, x) => s + (Number(x.qtyUnit) || 0), 0);
+      const eggStockGood = totalGoodEggsAll - totalGoodEggsSold;
+
+      // Chỉ số tháng đang chọn
+      let mEggsGood = 0, mEggsCracked = 0, mFeedKg = 0, mDead = 0, mCull = 0, mHenDays = 0;
+      const dailySeries = monthLogs.map(r => {
+        const hensStart = getHensStartOfDate(r.date);
+        const good = Number(r.eggGoodTotal) || 0;
+        const crack = Number(r.eggCracked) || 0;
+        const totalEgg = good + crack;
+        const fKg = Number(r.feedKg) || 0;
+        const layRate = hensStart > 0 ? (totalEgg / hensStart) * 100 : 0;
+        const feedPerHen = hensStart > 0 ? (fKg * 1000) / hensStart : 0;
+        const crackRate = totalEgg > 0 ? (crack / totalEgg) * 100 : 0;
+
+        mEggsGood += good;
+        mEggsCracked += crack;
+        mFeedKg += fKg;
+        mDead += Number(r.mortality) || 0;
+        mCull += Number(r.culled) || 0;
+        mHenDays += hensStart;
+
+        return { ...r, hensStart, totalEgg, layRate, feedPerHen, crackRate };
+      });
+
+      const mEggsTotal = mEggsGood + mEggsCracked;
+      const mLayRate = mHenDays > 0 ? (mEggsTotal / mHenDays) * 100 : 0;
+      const mFeedPerHen = mHenDays > 0 ? (mFeedKg * 1000) / mHenDays : 0;
+      const mCrackRate = mEggsTotal > 0 ? (mEggsCracked / mEggsTotal) * 100 : 0;
+      const mFeedCostConsumed = mFeedKg * weightedFeedPricePerKg;
+      const mFeedCostPerEgg = mEggsTotal > 0 ? mFeedCostConsumed / mEggsTotal : 0;
+
+      // Dòng tiền & tài chính tháng
+      const monthSales = state.sales.filter(s => s.date.startsWith(monthYm));
+      const monthExpenses = state.expenses.filter(e => e.date.startsWith(monthYm));
+      const monthFeedImports = state.feedImports.filter(f => f.date.startsWith(monthYm));
+
+      const mRevenue = monthSales.reduce((s, x) => s + (Number(x.totalAmount) || 0), 0);
+      const mDebtMonth = monthSales.filter(x => x.status === "debt").reduce((s, x) => s + (Number(x.totalAmount) || 0), 0);
+      const totalDebtAll = state.sales.filter(x => x.status === "debt").reduce((s, x) => s + (Number(x.totalAmount) || 0), 0);
+      const debtCountAll = state.sales.filter(x => x.status === "debt").length;
+
+      const mOpsExpense = monthExpenses.reduce((s, x) => s + (Number(x.amount) || 0), 0);
+      const mFeedCashSpent = monthFeedImports.reduce((s, x) => s + (Number(x.totalCost) || 0), 0);
+      const mTotalCostEcon = mFeedCostConsumed + mOpsExpense;
+      const mProfitEcon = mRevenue - mTotalCostEcon;
+
+      return {
+        currentHens, totalLostAll, ageWeeks, ageRemDays,
+        totalFeedImportedKg, totalFeedUsedAllKg, feedStockKg, weightedFeedPricePerKg,
+        avgDailyFeed7, feedDaysLeft,
+        totalGoodEggsAll, totalCrackedAll, totalGoodEggsSold, eggStockGood,
+        monthLogs, dailySeries,
+        mEggsGood, mEggsCracked, mEggsTotal, mFeedKg, mDead, mCull,
+        mLayRate, mFeedPerHen, mCrackRate, mFeedCostConsumed, mFeedCostPerEgg,
+        monthSales, monthExpenses, mRevenue, mDebtMonth, totalDebtAll, debtCountAll,
+        mOpsExpense, mFeedCashSpent, mTotalCostEcon, mProfitEcon
+      };
+    }
+
+    // =========================================================================
+    // VẼ BIỂU ĐỒ SVG THUẦN (CHẠY TỐT KỂ CẢ KHI MẤT MẠNG)
+    // =========================================================================
+    function renderLayRateChart(series, targetRate) {
+      const box = document.getElementById("chartLayRate");
+      if (!series.length) {
+        box.innerHTML = `<div class="empty">Chưa có dữ liệu nhật ký trong tháng này.</div>`;
+        return;
+      }
+      const W = 520, H = 220;
+      const padL = 42, padR = 16, padT = 18, padB = 34;
+      const cw = W - padL - padR, ch = H - padT - padB;
+      const vals = series.map(d => d.layRate);
+      const minV = Math.max(0, Math.floor(Math.min(...vals, targetRate) - 8));
+      const maxV = Math.min(105, Math.ceil(Math.max(...vals, targetRate) + 4));
+      const span = Math.max(10, maxV - minV);
+
+      const xPos = i => series.length === 1 ? padL + cw / 2 : padL + (i / (series.length - 1)) * cw;
+      const yPos = v => padT + ch - ((v - minV) / span) * ch;
+
+      let grid = "";
+      for (let g = 0; g <= 4; g++) {
+        const gv = minV + (span * g) / 4;
+        const gy = yPos(gv);
+        grid += `<line x1="${padL}" y1="${gy}" x2="${W - padR}" y2="${gy}" stroke="#ECE7DC" stroke-width="1"/>`;
+        grid += `<text x="${padL - 7}" y="${gy + 4}" text-anchor="end" font-size="11" fill="#6B7280">${Math.round(gv)}%</text>`;
+      }
+
+      const ty = yPos(targetRate);
+      const targetLine = `<line x1="${padL}" y1="${ty}" x2="${W - padR}" y2="${ty}" stroke="#D9822B" stroke-width="1.8" stroke-dasharray="5 4"/>
+        <text x="${W - padR}" y="${ty - 5}" text-anchor="end" font-size="10.5" font-weight="700" fill="#B86614">Mục tiêu ${targetRate}%</text>`;
+
+      const pts = series.map((d, i) => `${xPos(i).toFixed(1)},${yPos(d.layRate).toFixed(1)}`).join(" ");
+      const areaPts = `${xPos(0).toFixed(1)},${(padT + ch).toFixed(1)} ${pts} ${xPos(series.length - 1).toFixed(1)},${(padT + ch).toFixed(1)}`;
+
+      let dots = "";
+      const stepLabel = Math.max(1, Math.ceil(series.length / 8));
+      series.forEach((d, i) => {
+        const cx = xPos(i), cy = yPos(d.layRate);
+        const col = d.layRate < targetRate - 4 ? "#C53030" : "#15623E";
+        dots += `<circle cx="${cx}" cy="${cy}" r="3.6" fill="${col}" stroke="#fff" stroke-width="1.4"><title>${formatDateVN(d.date)}: ${fmtNum(d.layRate, 1)}% (${fmtNum(d.totalEgg)} quả)</title></circle>`;
+        if (i % stepLabel === 0 || i === series.length - 1) {
+          dots += `<text x="${cx}" y="${H - 12}" text-anchor="middle" font-size="10.5" fill="#6B7280">${formatDateShort(d.date)}</text>`;
+        }
+      });
+
+      box.innerHTML = `<svg class="chart-svg" viewBox="0 0 ${W} ${H}" role="img" aria-label="Biểu đồ tỷ lệ đẻ">
+        ${grid}
+        <polygon points="${areaPts}" fill="rgba(21,98,62,0.10)" />
+        ${targetLine}
+        <polyline fill="none" stroke="#15623E" stroke-width="2.5" stroke-linejoin="round" stroke-linecap="round" points="${pts}" />
+        ${dots}
+      </svg>`;
+    }
+
+    function renderFeedIntakeChart(series, low, high) {
+      const box = document.getElementById("chartFeedIntake");
+      if (!series.length) {
+        box.innerHTML = `<div class="empty">Chưa có dữ liệu nhật ký trong tháng này.</div>`;
+        return;
+      }
+      const W = 520, H = 220;
+      const padL = 42, padR = 16, padT = 18, padB = 34;
+      const cw = W - padL - padR, ch = H - padT - padB;
+      const vals = series.map(d => d.feedPerHen);
+      const minV = Math.max(0, Math.floor(Math.min(...vals, low) - 15));
+      const maxV = Math.ceil(Math.max(...vals, high) + 10);
+      const span = Math.max(20, maxV - minV);
+      const yPos = v => padT + ch - ((v - minV) / span) * ch;
+
+      let grid = "";
+      for (let g = 0; g <= 4; g++) {
+        const gv = minV + (span * g) / 4;
+        const gy = yPos(gv);
+        grid += `<line x1="${padL}" y1="${gy}" x2="${W - padR}" y2="${gy}" stroke="#ECE7DC" stroke-width="1"/>`;
+        grid += `<text x="${padL - 7}" y="${gy + 4}" text-anchor="end" font-size="11" fill="#6B7280">${Math.round(gv)}g</text>`;
+      }
+
+      const bandY = yPos(high);
+      const bandH = Math.max(2, yPos(low) - yPos(high));
+      const targetBand = `<rect x="${padL}" y="${bandY}" width="${cw}" height="${bandH}" fill="rgba(21,98,62,0.09)"/>`;
+
+      const barGap = 4;
+      const bw = Math.max(6, Math.min(28, (cw / series.length) - barGap));
+      const stepLabel = Math.max(1, Math.ceil(series.length / 8));
+      let bars = "";
+      series.forEach((d, i) => {
+        const slot = cw / series.length;
+        const bx = padL + i * slot + (slot - bw) / 2;
+        const by = yPos(d.feedPerHen);
+        const bh = Math.max(2, padT + ch - by);
+        let fill = "#2B7A54";
+        if (d.feedPerHen < low - 5 || d.feedPerHen > high + 8) fill = "#C53030";
+        else if (d.feedPerHen < low || d.feedPerHen > high) fill = "#D9822B";
+
+        bars += `<rect x="${bx}" y="${by}" width="${bw}" height="${bh}" rx="3" fill="${fill}"><title>${formatDateVN(d.date)}: ${fmtNum(d.feedPerHen, 1)} g/con (${fmtNum(d.feedKg, 1)} kg)</title></rect>`;
+        if (i % stepLabel === 0 || i === series.length - 1) {
+          bars += `<text x="${bx + bw / 2}" y="${H - 12}" text-anchor="middle" font-size="10.5" fill="#6B7280">${formatDateShort(d.date)}</text>`;
+        }
+      });
+
+      box.innerHTML = `<svg class="chart-svg" viewBox="0 0 ${W} ${H}" role="img" aria-label="Biểu đồ định mức cám">
+        ${grid}
+        ${targetBand}
+        ${bars}
+      </svg>`;
+    }
+
+    function renderFinanceChart(m) {
+      const box = document.getElementById("chartFinance");
+      const items = [
+        { label: "Doanh thu", val: m.mRevenue, color: "#15623E" },
+        { label: "Cám tiêu thụ", val: m.mFeedCostConsumed, color: "#D9822B" },
+        { label: "Chi phí khác", val: m.mOpsExpense, color: "#64748B" },
+        { label: m.mProfitEcon >= 0 ? "Lãi ước tính" : "Lỗ ước tính", val: Math.abs(m.mProfitEcon), color: m.mProfitEcon >= 0 ? "#2563EB" : "#C53030" }
+      ];
+      const maxVal = Math.max(1000000, ...items.map(i => i.val));
+      const rows = items.map(i => {
+        const pct = Math.min(100, (i.val / maxVal) * 100);
+        return `
+          <div style="margin-bottom:10px">
+            <div style="display:flex;justify-content:space-between;font-size:13px;margin-bottom:4px">
+              <span style="font-weight:600">${i.label}</span>
+              <strong style="font-variant-numeric:tabular-nums">${fmtMoney(i.val)}</strong>
+            </div>
+            <div class="progress-track" style="height:12px">
+              <div class="progress-fill" style="width:${pct.toFixed(1)}%;background:${i.color}"></div>
+            </div>
+          </div>`;
+      }).join("");
+      box.innerHTML = rows;
+    }
+
+    // =========================================================================
+    // RENDER TOÀN BỘ GIAO DIỆN
+    // =========================================================================
+    function renderAll() {
+      const m = computeMetrics(selectedMonth);
+      const isOwner = currentRole === "owner";
+
+      // Header & role
+      document.getElementById("headerCoopName").textContent = state.coop.name;
+      document.getElementById("headerCoopMeta").textContent =
+        `${state.coop.breed || "Gà đẻ"} · Còn ${fmtNum(m.currentHens)}/${fmtNum(state.coop.initialCount)} con · ${m.ageWeeks} tuần ${m.ageRemDays} ngày`;
+      document.getElementById("monthPicker").value = selectedMonth;
+      document.getElementById("roleText").textContent = isOwner ? "Chủ trại" : "Công nhân";
+      document.getElementById("roleIcon").innerHTML = isOwner
+        ? `<svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2"><path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10z"/></svg>`
+        : `<svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2"><circle cx="12" cy="8" r="4"/><path d="M4 20c0-4 3.6-7 8-7s8 3 8 7"/></svg>`;
+
+      document.querySelectorAll(".owner-only").forEach(el => {
+        el.classList.toggle("locked-hidden", !isOwner);
+      });
+
+      // Print header
+      document.getElementById("printTitle").textContent = `Báo cáo ${state.coop.name} — Tháng ${formatMonthVN(selectedMonth)}`;
+      document.getElementById("printMeta").textContent = `Giống: ${state.coop.breed} | Đàn hiện tại: ${fmtNum(m.currentHens)} con | Ngày xuất: ${formatDateVN(getTodayISO())}`;
+
+      // Sync badge
+      const syncBadge = document.getElementById("syncBadge");
+      syncBadge.className = "status-pill " + (fbRuntime.mode === "online" ? "online" : fbRuntime.mode === "error" ? "error" : "");
+      document.getElementById("syncText").textContent = fbRuntime.message;
+
+      // Banners
+      renderBanners(m);
+
+      // Tab 1: Dashboard
+      document.getElementById("dashMonthLabel").textContent = formatMonthVN(selectedMonth);
+      document.getElementById("finMonthLabel").textContent = formatMonthVN(selectedMonth);
+
+      const feedAlert = m.feedDaysLeft < (Number(state.coop.feedAlertDays) || 5);
+      document.getElementById("kpiGridTop").innerHTML = `
+        <div class="kpi">
+          <div class="kpi-label">Đàn gà hiện tại</div>
+          <div class="kpi-val">${fmtNum(m.currentHens)}</div>
+          <div class="kpi-sub">Hao hụt tháng: -${fmtNum(m.mDead + m.mCull)} con</div>
+        </div>
+        <div class="kpi amber">
+          <div class="kpi-label">Tổng trứng tháng</div>
+          <div class="kpi-val">${fmtNum(m.mEggsTotal)}</div>
+          <div class="kpi-sub">${fmtTrays(m.mEggsTotal)} (${m.monthLogs.length} ngày)</div>
+        </div>
+        <div class="kpi ${feedAlert ? "red alert-bg" : ""}">
+          <div class="kpi-label">Tồn kho cám</div>
+          <div class="kpi-val">${fmtNum(m.feedStockKg)} kg</div>
+          <div class="kpi-sub">${fmtNum(m.feedStockKg / state.coop.bagWeightKg, 1)} bao · ~${fmtNum(m.feedDaysLeft, 1)} ngày ăn</div>
+        </div>
+        <div class="kpi blue">
+          <div class="kpi-label">Tồn kho trứng đạt</div>
+          <div class="kpi-val">${fmtNum(m.eggStockGood)}</div>
+          <div class="kpi-sub">${fmtTrays(m.eggStockGood)}</div>
+        </div>
+      `;
+
+      document.getElementById("kpiGridCore").innerHTML = `
+        <div class="kpi ${m.mLayRate > 0 && m.mLayRate < state.coop.targetRate - 4 ? "red alert-bg" : ""}">
+          <div class="kpi-label">Tỷ lệ đẻ (TB tháng)</div>
+          <div class="kpi-val">${fmtNum(m.mLayRate, 1)}%</div>
+          <div class="kpi-sub">Mục tiêu: ${state.coop.targetRate}%</div>
+        </div>
+        <div class="kpi ${m.mFeedPerHen > 0 && (m.mFeedPerHen < state.coop.feedLow - 5 || m.mFeedPerHen > state.coop.feedHigh + 8) ? "amber" : ""}">
+          <div class="kpi-label">Định mức cám</div>
+          <div class="kpi-val">${fmtNum(m.mFeedPerHen, 1)} g</div>
+          <div class="kpi-sub">Chuẩn: ${state.coop.feedLow}–${state.coop.feedHigh} g/con/ngày</div>
+        </div>
+        <div class="kpi owner-only ${!isOwner ? "locked-hidden" : ""}">
+          <div class="kpi-label">Giá cám / quả trứng</div>
+          <div class="kpi-val">${fmtNum(m.mFeedCostPerEgg)} đ</div>
+          <div class="kpi-sub">TB cám: ${fmtNum(m.weightedFeedPricePerKg)} đ/kg</div>
+        </div>
+        <div class="kpi ${m.mCrackRate > 1.5 ? "red alert-bg" : "amber"}">
+          <div class="kpi-label">Tỷ lệ trứng dập</div>
+          <div class="kpi-val">${fmtNum(m.mCrackRate, 2)}%</div>
+          <div class="kpi-sub">${fmtNum(m.mEggsCracked)} quả dập/vỏ mềm</div>
+        </div>
+      `;
+
+      renderLayRateChart(m.dailySeries, Number(state.coop.targetRate) || 90);
+      renderFeedIntakeChart(m.dailySeries, Number(state.coop.feedLow) || 105, Number(state.coop.feedHigh) || 115);
+
+      if (isOwner) {
+        const profitColor = m.mProfitEcon >= 0 ? "var(--primary)" : "var(--danger)";
+        document.getElementById("financeSummaryList").innerHTML = `
+          <div class="stat-row"><span>Doanh thu bán hàng tháng</span><strong style="color:var(--primary)">${fmtMoney(m.mRevenue)}</strong></div>
+          <div class="stat-row"><span>Chi phí cám tiêu thụ tháng (${fmtNum(m.mFeedKg)} kg)</span><strong>- ${fmtMoney(m.mFeedCostConsumed)}</strong></div>
+          <div class="stat-row"><span>Chi phí vận hành (điện, nước, công, thuốc)</span><strong>- ${fmtMoney(m.mOpsExpense)}</strong></div>
+          <div class="stat-row" style="border-top:2px solid var(--border);padding-top:10px;font-size:15.5px">
+            <strong>Lãi / Lỗ kinh tế ước tính</strong>
+            <strong style="color:${profitColor}">${m.mProfitEcon >= 0 ? "+" : ""}${fmtMoney(m.mProfitEcon)}</strong>
+          </div>
+          <div class="stat-row" style="font-size:12.5px;color:var(--text-muted)">
+            <span>Tiền mặt nhập cám trong tháng (đối chiếu sổ quỹ)</span>
+            <strong>${fmtMoney(m.mFeedCashSpent)}</strong>
+          </div>
+          <div class="stat-row" style="font-size:12.5px;color:var(--danger)">
+            <span>Tổng công nợ chưa thu (tất cả tháng)</span>
+            <strong>${fmtMoney(m.totalDebtAll)} (${m.debtCountAll} phiếu)</strong>
+          </div>
+        `;
+        renderFinanceChart(m);
+      }
+
+      const feedPct = m.totalFeedImportedKg > 0 ? Math.max(0, Math.min(100, (m.feedStockKg / m.totalFeedImportedKg) * 100)) : 0;
+      document.getElementById("stockSummaryArea").innerHTML = `
+        <div>
+          <div style="display:flex;justify-content:space-between;font-size:13.5px">
+            <strong>Kho cám (lũy kế)</strong>
+            <span>${fmtNum(m.feedStockKg)} kg / ${fmtNum(m.totalFeedImportedKg)} kg đã nhập</span>
+          </div>
+          <div class="progress-track">
+            <div class="progress-fill ${feedAlert ? "red" : "amber"}" style="width:${feedPct.toFixed(1)}%"></div>
+          </div>
+          <div style="font-size:12.5px;color:var(--text-muted)">
+            Đã cho ăn lũy kế: <strong>${fmtNum(m.totalFeedUsedAllKg)} kg</strong> · Tốc độ ăn 7 ngày gần nhất: <strong>${fmtNum(m.avgDailyFeed7, 1)} kg/ngày</strong>
+          </div>
+        </div>
+        <div>
+          <div style="display:flex;justify-content:space-between;font-size:13.5px">
+            <strong>Kho trứng đạt (lũy kế)</strong>
+            <span>${fmtNum(m.eggStockGood)} quả (${fmtTrays(m.eggStockGood)})</span>
+          </div>
+          <div class="progress-track">
+            <div class="progress-fill" style="width:${m.totalGoodEggsAll > 0 ? Math.max(0, Math.min(100, (m.eggStockGood / m.totalGoodEggsAll) * 100)).toFixed(1) : 0}%"></div>
+          </div>
+          <div style="font-size:12.5px;color:var(--text-muted)">
+            Tổng thu trứng đạt: <strong>${fmtNum(m.totalGoodEggsAll)}</strong> · Đã bán: <strong>${fmtNum(m.totalGoodEggsSold)}</strong> · Dập lũy kế: <strong>${fmtNum(m.totalCrackedAll)}</strong>
+          </div>
+        </div>
+      `;
+
+      // Tab 2: Daily Log
+      document.getElementById("dailyHensBadge").textContent = `Đàn hiện tại: ${fmtNum(m.currentHens)} con`;
+      document.getElementById("dBagWeightLabel").textContent = state.coop.bagWeightKg;
+      document.getElementById("dailyTableMonth").textContent = formatMonthVN(selectedMonth);
+      document.getElementById("dailyCountBadge").textContent = `${m.monthLogs.length} ngày`;
+      renderDailyTable(m.dailySeries);
+      updateDailyLivePreview();
+
+      // Tab 3: Feed Inventory
+      renderFeedTab(m);
+
+      // Tab 4: Finance
+      if (isOwner) renderFinanceTab(m);
+
+      // Tab 5: Settings
+      populateCoopForm();
+    }
+
+    function renderBanners(m) {
+      let html = "";
+      if (state.isDemo) {
+        html += `<div class="banner banner-demo no-print">
+          <span><strong>Đang xem dữ liệu mẫu (5.000 gà đẻ)</strong> — lưu tạm trên máy này. Khi dùng thật, anh bấm xóa dữ liệu mẫu hoặc kết nối Firebase ở tab Cài đặt.</span>
+          <div class="banner-actions">
+            <button type="button" class="btn btn-outline btn-sm" onclick="switchTab('settings')">Kết nối Firebase</button>
+            <button type="button" class="btn btn-soft-danger btn-sm" onclick="clearDemoConfirm()">Xóa dữ liệu mẫu</button>
+          </div>
+        </div>`;
+      }
+
+      if (m.feedStockKg <= 0) {
+        html += `<div class="banner banner-danger">
+          <span>Cảnh báo kho cám: Tồn kho cám đang âm hoặc bằng 0 (${fmtNum(m.feedStockKg)} kg). Anh cần bổ sung phiếu nhập cám!</span>
+        </div>`;
+      } else if (m.feedDaysLeft < (Number(state.coop.feedAlertDays) || 5)) {
+        html += `<div class="banner banner-danger">
+          <span>Cảnh báo đặt cám: Kho chỉ còn ${fmtNum(m.feedStockKg)} kg (~${fmtNum(m.feedDaysLeft, 1)} ngày ăn theo mức 7 ngày qua). Ngưỡng cảnh báo: ${state.coop.feedAlertDays} ngày.</span>
+          <button type="button" class="btn btn-danger btn-sm no-print" onclick="switchTab('feed')">Nhập cám ngay</button>
+        </div>`;
+      }
+
+      const latest = m.dailySeries[m.dailySeries.length - 1];
+      if (latest && latest.crackRate > 1.5) {
+        html += `<div class="banner banner-warn">
+          <span>Lưu ý sức khỏe đàn: Tỷ lệ trứng dập ngày ${formatDateVN(latest.date)} là <strong>${fmtNum(latest.crackRate, 2)}%</strong> (cao hơn 1,5%). Nên kiểm tra canxi/khoáng hoặc khâu nhặt trứng.</span>
+        </div>`;
+      }
+
+      document.getElementById("bannersArea").innerHTML = html;
+    }
+
+    function renderDailyTable(series) {
+      const tbody = document.getElementById("dailyTableBody");
+      if (!series.length) {
+        tbody.innerHTML = `<tr><td colspan="10" class="empty">Chưa có nhật ký nào trong tháng ${formatMonthVN(selectedMonth)}.</td></tr>`;
+        return;
+      }
+      const rows = [...series].reverse().map(r => {
+        const rateCls = r.layRate < state.coop.targetRate - 4 ? "badge-red" : "badge-green";
+        return `<tr>
+          <td><strong>${formatDateVN(r.date)}</strong></td>
+          <td class="num">${fmtNum(r.hensStart)}</td>
+          <td class="num">${r.mortality}/${r.culled}</td>
+          <td class="num">${fmtNum(r.feedKg, 1)}</td>
+          <td class="num">${fmtNum(r.feedPerHen, 1)}</td>
+          <td class="num">${fmtNum(r.eggGoodTrays)}v+${r.eggGoodLoose}q</td>
+          <td class="num">${fmtNum(r.eggCracked)}</td>
+          <td class="num"><span class="badge ${rateCls}">${fmtNum(r.layRate, 1)}%</span></td>
+          <td style="max-width:180px;overflow:hidden;text-overflow:ellipsis">${escHtml(r.note)}</td>
+          <td class="center">
+            <button type="button" class="btn btn-outline btn-sm" onclick="editDailyLog('${r.date}')">Sửa</button>
+            <button type="button" class="btn btn-soft-danger btn-sm" onclick="deleteDailyLog('${r.date}')">Xóa</button>
+          </td>
+        </tr>`;
+      }).join("");
+      tbody.innerHTML = rows;
+    }
+
+    function renderFeedTab(m) {
+      const isOwner = currentRole === "owner";
+      const alert = m.feedDaysLeft < (Number(state.coop.feedAlertDays) || 5);
+      document.getElementById("feedKpiGrid").innerHTML = `
+        <div class="kpi ${alert ? "red alert-bg" : ""}">
+          <div class="kpi-label">Tồn kho hiện tại</div>
+          <div class="kpi-val">${fmtNum(m.feedStockKg)} kg</div>
+          <div class="kpi-sub">${fmtNum(m.feedStockKg / state.coop.bagWeightKg, 1)} bao (${state.coop.bagWeightKg} kg/bao)</div>
+        </div>
+        <div class="kpi ${alert ? "red alert-bg" : "amber"}">
+          <div class="kpi-label">Ước tính đủ ăn</div>
+          <div class="kpi-val">${fmtNum(m.feedDaysLeft, 1)} ngày</div>
+          <div class="kpi-sub">TB 7 ngày: ${fmtNum(m.avgDailyFeed7, 1)} kg/ngày</div>
+        </div>
+        <div class="kpi owner-only ${!isOwner ? "locked-hidden" : ""}">
+          <div class="kpi-label">Giá cám bình quân</div>
+          <div class="kpi-val">${fmtNum(m.weightedFeedPricePerKg)} đ/kg</div>
+          <div class="kpi-sub">${fmtNum(m.weightedFeedPricePerKg * state.coop.bagWeightKg)} đ/bao</div>
+        </div>
+        <div class="kpi blue">
+          <div class="kpi-label">Tổng đã nhập</div>
+          <div class="kpi-val">${fmtNum(m.totalFeedImportedKg)} kg</div>
+          <div class="kpi-sub">${state.feedImports.length} đợt nhập</div>
+        </div>
+      `;
+
+      const tbody = document.getElementById("feedTableBody");
+      const sorted = [...state.feedImports].sort((a, b) => b.date.localeCompare(a.date));
+      if (!sorted.length) {
+        tbody.innerHTML = `<tr><td colspan="8" class="empty">Chưa có phiếu nhập cám nào.</td></tr>`;
+        return;
+      }
+      tbody.innerHTML = sorted.map(f => `<tr>
+        <td><strong>${formatDateVN(f.date)}</strong></td>
+        <td>${escHtml(f.name)}</td>
+        <td>${escHtml(f.supplier || "")}</td>
+        <td class="num">${fmtNum(f.bags)} bao (${f.bagWeightKg}kg)</td>
+        <td class="num">${fmtNum(f.totalKg)} kg</td>
+        <td class="num owner-only ${!isOwner ? "locked-hidden" : ""}">${fmtMoney(f.pricePerBag)}</td>
+        <td class="num owner-only ${!isOwner ? "locked-hidden" : ""}"><strong>${fmtMoney(f.totalCost)}</strong></td>
+        <td class="center">
+          <button type="button" class="btn btn-outline btn-sm" onclick="editFeedImport('${f.id}')">Sửa</button>
+          <button type="button" class="btn btn-soft-danger btn-sm" onclick="deleteFeedImport('${f.id}')">Xóa</button>
+        </td>
+      </tr>`).join("");
+    }
+
+    const SALE_LABELS = {
+      egg_good: "Trứng đạt",
+      egg_cracked: "Trứng dập",
+      manure: "Phân gà",
+      cull_hen: "Gà loại",
+      other: "Thu khác"
+    };
+
+    const EXP_LABELS = {
+      electric: "Tiền điện",
+      water: "Tiền nước",
+      labor: "Nhân công",
+      medicine: "Thuốc / Vaccine",
+      other: "Chi phí khác"
+    };
+
+    function renderFinanceTab(m) {
+      document.getElementById("salesTableMonth").textContent = formatMonthVN(selectedMonth);
+      document.getElementById("expTableMonth").textContent = formatMonthVN(selectedMonth);
+      document.getElementById("expMonthTotalBadge").textContent = fmtMoney(m.mOpsExpense);
+      document.getElementById("debtTotalAllBadge").textContent = fmtMoney(m.totalDebtAll);
+      document.getElementById("debtCountPill").innerHTML = m.debtCountAll > 0 ? `<span class="badge badge-red">${m.debtCountAll}</span>` : "";
+
+      const salesBody = document.getElementById("salesTableBody");
+      const mSales = [...m.monthSales].sort((a, b) => b.date.localeCompare(a.date));
+      if (!mSales.length) {
+        salesBody.innerHTML = `<tr><td colspan="7" class="empty">Chưa có phiếu bán hàng trong tháng ${formatMonthVN(selectedMonth)}.</td></tr>`;
+      } else {
+        salesBody.innerHTML = mSales.map(s => {
+          const qtyTxt = s.category === "egg_good"
+            ? `${fmtTrays(s.qtyUnit)} (${fmtNum(s.qtyUnit)} q)`
+            : `${fmtNum(s.qtyUnit)} ${escHtml(s.unitLabel || "")}`;
+          const stBadge = s.status === "paid"
+            ? `<span class="badge badge-green">Đã thu</span>`
+            : `<button type="button" class="badge badge-red" style="border:none;cursor:pointer" onclick="markSalePaid('${s.id}')" title="Bấm để đánh dấu đã thu">Công nợ ✓</button>`;
+          return `<tr>
+            <td><strong>${formatDateVN(s.date)}</strong></td>
+            <td>${SALE_LABELS[s.category] || s.category}</td>
+            <td>${escHtml(s.buyer || "")}</td>
+            <td class="num">${qtyTxt}</td>
+            <td class="num"><strong>${fmtMoney(s.totalAmount)}</strong></td>
+            <td class="center">${stBadge}</td>
+            <td class="center">
+              <button type="button" class="btn btn-outline btn-sm" onclick="editSale('${s.id}')">Sửa</button>
+              <button type="button" class="btn btn-soft-danger btn-sm" onclick="deleteSale('${s.id}')">Xóa</button>
+            </td>
+          </tr>`;
+        }).join("");
+      }
+
+      const expBody = document.getElementById("expTableBody");
+      const mExp = [...m.monthExpenses].sort((a, b) => b.date.localeCompare(a.date));
+      if (!mExp.length) {
+        expBody.innerHTML = `<tr><td colspan="5" class="empty">Chưa có chi phí vận hành nào trong tháng ${formatMonthVN(selectedMonth)}.</td></tr>`;
+      } else {
+        expBody.innerHTML = mExp.map(e => `<tr>
+          <td><strong>${formatDateVN(e.date)}</strong></td>
+          <td>${EXP_LABELS[e.category] || e.category}</td>
+          <td>${escHtml(e.note || "")}</td>
+          <td class="num"><strong>${fmtMoney(e.amount)}</strong></td>
+          <td class="center">
+            <button type="button" class="btn btn-outline btn-sm" onclick="editExpense('${e.id}')">Sửa</button>
+            <button type="button" class="btn btn-soft-danger btn-sm" onclick="deleteExpense('${e.id}')">Xóa</button>
+          </td>
+        </tr>`).join("");
+      }
+
+      const debtBody = document.getElementById("debtTableBody");
+      const debts = state.sales.filter(s => s.status === "debt").sort((a, b) => a.date.localeCompare(b.date));
+      if (!debts.length) {
+        debtBody.innerHTML = `<tr><td colspan="6" class="empty">Không có công nợ tồn đọng. Tuyệt vời!</td></tr>`;
+      } else {
+        debtBody.innerHTML = debts.map(s => `<tr>
+          <td><strong>${formatDateVN(s.date)}</strong></td>
+          <td>${escHtml(s.buyer || "")}</td>
+          <td>${SALE_LABELS[s.category] || s.category}</td>
+          <td class="num"><strong style="color:var(--danger)">${fmtMoney(s.totalAmount)}</strong></td>
+          <td>${escHtml(s.note || "")}</td>
+          <td class="center"><button type="button" class="btn btn-primary btn-sm" onclick="markSalePaid('${s.id}')">Đánh dấu đã thu</button></td>
+        </tr>`).join("");
+      }
+    }
+
+    // =========================================================================
+    // FORM HANDLERS & LIVE PREVIEWS
+    // =========================================================================
+    function updateDailyLivePreview() {
+      const dt = document.getElementById("dDate").value || getTodayISO();
+      const hensStart = getHensStartOfDate(dt);
+      const trays = Number(document.getElementById("dEggTrays").value) || 0;
+      const loose = Number(document.getElementById("dEggLoose").value) || 0;
+      const crack = Number(document.getElementById("dEggCracked").value) || 0;
+      const fKg = Number(document.getElementById("dFeedKg").value) || 0;
+      const total = trays * 30 + loose + crack;
+      const lay = hensStart > 0 ? (total / hensStart) * 100 : 0;
+      const fph = hensStart > 0 ? (fKg * 1000) / hensStart : 0;
+      const crk = total > 0 ? (crack / total) * 100 : 0;
+
+      document.getElementById("lpTotalEggs").textContent = `${fmtNum(total)} quả`;
+      document.getElementById("lpLayRate").textContent = `${fmtNum(lay, 1)}%`;
+      document.getElementById("lpFeedPerHen").textContent = `${fmtNum(fph, 1)} g/con`;
+      document.getElementById("lpCrackRate").textContent = `${fmtNum(crk, 2)}%`;
+    }
+
+    function updateFeedLivePreview() {
+      const bags = Number(document.getElementById("fBags").value) || 0;
+      const bw = Number(document.getElementById("fBagWeight").value) || 25;
+      const price = Number(document.getElementById("fPricePerBag").value) || 0;
+      document.getElementById("fpTotalKg").textContent = `${fmtNum(bags * bw, 1)} kg`;
+      document.getElementById("fpTotalCost").textContent = fmtMoney(bags * price);
+    }
+
+    function syncSaleFormCategoryUI() {
+      const cat = document.getElementById("sCategory").value;
+      const eggRow = document.getElementById("saleEggQtyRow");
+      const otherRow = document.getElementById("saleOtherQtyRow");
+      if (cat === "egg_good") {
+        eggRow.style.display = "grid";
+        otherRow.style.display = "none";
+      } else {
+        eggRow.style.display = "none";
+        otherRow.style.display = "grid";
+        const u = document.getElementById("sUnitNote");
+        const lbl = document.getElementById("sQtyUnitLabel");
+        if (cat === "egg_cracked") { u.value = "quả"; lbl.textContent = "Số quả trứng dập"; }
+        else if (cat === "manure") { u.value = "bao"; lbl.textContent = "Số bao phân gà"; }
+        else if (cat === "cull_hen") { u.value = "con"; lbl.textContent = "Số gà loại"; }
+        else { u.value = "lô"; lbl.textContent = "Số lượng"; }
+      }
+      updateSaleLivePreview();
+    }
+
+    function updateSaleLivePreview() {
+      const cat = document.getElementById("sCategory").value;
+      const unitPrice = Number(document.getElementById("sUnitPrice").value) || 0;
+      if (cat === "egg_good") {
+        const trays = Number(document.getElementById("sTrays").value) || 0;
+        const loose = Number(document.getElementById("sLoose").value) || 0;
+        const totalQty = trays * 30 + loose;
+        const mode = document.getElementById("sPriceMode").value;
+        const money = mode === "per_tray" ? (totalQty / 30) * unitPrice : totalQty * unitPrice;
+        document.getElementById("spQtyText").textContent = `${fmtTrays(totalQty)} (${fmtNum(totalQty)} quả)`;
+        document.getElementById("spTotalMoney").textContent = fmtMoney(money);
+      } else {
+        const q = Number(document.getElementById("sQtyUnit").value) || 0;
+        const ul = document.getElementById("sUnitNote").value || "đơn vị";
+        document.getElementById("spQtyText").textContent = `${fmtNum(q)} ${ul}`;
+        document.getElementById("spTotalMoney").textContent = fmtMoney(q * unitPrice);
+      }
+    }
+
+    function resetDailyForm() {
+      document.getElementById("dDate").value = getTodayISO();
+      document.getElementById("dMortality").value = 0;
+      document.getElementById("dCulled").value = 0;
+      document.getElementById("dFeedBags").value = 0;
+      document.getElementById("dFeedKg").value = 0;
+      document.getElementById("dEggTrays").value = 0;
+      document.getElementById("dEggLoose").value = 0;
+      document.getElementById("dEggCracked").value = 0;
+      document.getElementById("dNote").value = "";
+      document.getElementById("dailyFormTitle").textContent = "Ghi nhật ký cuối ngày";
+      updateDailyLivePreview();
+    }
+
+    window.editDailyLog = function (dateIso) {
+      const r = state.dailyLogs.find(x => x.date === dateIso);
+      if (!r) return;
+      document.getElementById("dDate").value = r.date;
+      document.getElementById("dMortality").value = r.mortality || 0;
+      document.getElementById("dCulled").value = r.culled || 0;
+      document.getElementById("dFeedBags").value = r.feedBags || 0;
+      document.getElementById("dFeedKg").value = r.feedKg || 0;
+      document.getElementById("dEggTrays").value = r.eggGoodTrays || 0;
+      document.getElementById("dEggLoose").value = r.eggGoodLoose || 0;
+      document.getElementById("dEggCracked").value = r.eggCracked || 0;
+      document.getElementById("dNote").value = r.note || "";
+      document.getElementById("dailyFormTitle").textContent = `Đang sửa nhật ký ngày ${formatDateVN(dateIso)}`;
+      updateDailyLivePreview();
+      switchTab("daily");
+      window.scrollTo({ top: 0, behavior: "smooth" });
+    };
+
+    window.deleteDailyLog = async function (dateIso) {
+      if (!confirm(`Xóa nhật ký ngày ${formatDateVN(dateIso)}?`)) return;
+      state.dailyLogs = state.dailyLogs.filter(x => x.date !== dateIso);
+      saveLocalState();
+      await fbDeleteDoc("dailyLogs", dateIso);
+      renderAll();
+      showToast("Đã xóa nhật ký", "ok");
+    };
+
+    window.editFeedImport = function (id) {
+      const f = state.feedImports.find(x => x.id === id);
+      if (!f) return;
+      document.getElementById("fEditId").value = f.id;
+      document.getElementById("fDate").value = f.date;
+      document.getElementById("fName").value = f.name;
+      document.getElementById("fSupplier").value = f.supplier || "";
+      document.getElementById("fBags").value = f.bags;
+      document.getElementById("fBagWeight").value = f.bagWeightKg;
+      document.getElementById("fPricePerBag").value = f.pricePerBag;
+      document.getElementById("fNote").value = f.note || "";
+      document.getElementById("feedFormTitle").textContent = `Đang sửa phiếu nhập cám (${formatDateVN(f.date)})`;
+      updateFeedLivePreview();
+      window.scrollTo({ top: 0, behavior: "smooth" });
+    };
+
+    window.deleteFeedImport = async function (id) {
+      if (!confirm("Xóa phiếu nhập cám này?")) return;
+      state.feedImports = state.feedImports.filter(x => x.id !== id);
+      saveLocalState();
+      await fbDeleteDoc("feedImports", id);
+      renderAll();
+      showToast("Đã xóa phiếu nhập cám", "ok");
+    };
+
+    window.editSale = function (id) {
+      const s = state.sales.find(x => x.id === id);
+      if (!s) return;
+      document.getElementById("sEditId").value = s.id;
+      document.getElementById("sDate").value = s.date;
+      document.getElementById("sCategory").value = s.category;
+      document.getElementById("sBuyer").value = s.buyer || "";
+      syncSaleFormCategoryUI();
+      if (s.category === "egg_good") {
+        document.getElementById("sTrays").value = s.qtyTrays || 0;
+        document.getElementById("sLoose").value = s.qtyLoose || 0;
+        document.getElementById("sPriceMode").value = s.priceMode || "per_egg";
+      } else {
+        document.getElementById("sQtyUnit").value = s.qtyUnit || 0;
+        document.getElementById("sUnitNote").value = s.unitLabel || "";
+      }
+      document.getElementById("sUnitPrice").value = s.unitPrice || 0;
+      document.getElementById("sStatus").value = s.status || "paid";
+      document.getElementById("sNote").value = s.note || "";
+      document.getElementById("saleFormTitle").textContent = `Đang sửa phiếu bán (${formatDateVN(s.date)})`;
+      updateSaleLivePreview();
+      switchSubTab("sales");
+      window.scrollTo({ top: 0, behavior: "smooth" });
+    };
+
+    window.deleteSale = async function (id) {
+      if (!confirm("Xóa phiếu bán hàng này?")) return;
+      state.sales = state.sales.filter(x => x.id !== id);
+      saveLocalState();
+      await fbDeleteDoc("sales", id);
+      renderAll();
+      showToast("Đã xóa phiếu bán hàng", "ok");
+    };
+
+    window.markSalePaid = async function (id) {
+      const s = state.sales.find(x => x.id === id);
+      if (!s) return;
+      s.status = "paid";
+      saveLocalState();
+      await fbSetDoc("sales", s.id, s);
+      renderAll();
+      showToast("Đã cập nhật: Đã thu tiền!", "ok");
+    };
+
+    window.editExpense = function (id) {
+      const e = state.expenses.find(x => x.id === id);
+      if (!e) return;
+      document.getElementById("eEditId").value = e.id;
+      document.getElementById("eDate").value = e.date;
+      document.getElementById("eCategory").value = e.category;
+      document.getElementById("eAmount").value = e.amount;
+      document.getElementById("eNote").value = e.note || "";
+      document.getElementById("expFormTitle").textContent = `Đang sửa khoản chi (${formatDateVN(e.date)})`;
+      window.scrollTo({ top: 0, behavior: "smooth" });
+    };
+
+    window.deleteExpense = async function (id) {
+      if (!confirm("Xóa khoản chi này?")) return;
+      state.expenses = state.expenses.filter(x => x.id !== id);
+      saveLocalState();
+      await fbDeleteDoc("expenses", id);
+      renderAll();
+      showToast("Đã xóa khoản chi", "ok");
+    };
+
+    function populateCoopForm() {
+      const c = state.coop;
+      document.getElementById("cName").value = c.name || "";
+      document.getElementById("cBreed").value = c.breed || "";
+      document.getElementById("cInitial").value = c.initialCount || 5000;
+      document.getElementById("cStartDate").value = c.startDate || getTodayISO();
+      document.getElementById("cStartAgeWeeks").value = c.startAgeWeeks ?? 18;
+      document.getElementById("cBagWeight").value = c.bagWeightKg || 25;
+      document.getElementById("cFeedAlertDays").value = c.feedAlertDays || 5;
+      document.getElementById("cTargetRate").value = c.targetRate || 90;
+      document.getElementById("cFeedLow").value = c.feedLow || 105;
+      document.getElementById("cFeedHigh").value = c.feedHigh || 115;
+      document.getElementById("cOwnerPin").value = c.ownerPin || "";
+    }
+
+    // Navigation
+    window.switchTab = function (tabName) {
+      if (tabName === "finance" && currentRole !== "owner") {
+        openPinModal();
+        return;
+      }
+      document.querySelectorAll(".tab-panel").forEach(p => p.classList.remove("active"));
+      const target = document.getElementById("tab-" + tabName);
+      if (target) target.classList.add("active");
+      document.querySelectorAll("[data-tab]").forEach(btn => {
+        btn.classList.toggle("active", btn.getAttribute("data-tab") === tabName);
+      });
+      window.scrollTo({ top: 0 });
+    };
+
+    window.switchSubTab = function (sub) {
+      document.querySelectorAll(".seg-btn").forEach(b => b.classList.toggle("active", b.dataset.subtab === sub));
+      ["sales", "expenses", "debts"].forEach(k => {
+        const el = document.getElementById("subtab-" + k);
+        if (el) el.style.display = k === sub ? "block" : "none";
+      });
+    };
+
+    // Role Lock
+    function openPinModal() {
+      document.getElementById("pinModalInput").value = "";
+      document.getElementById("pinModal").classList.add("open");
+      setTimeout(() => document.getElementById("pinModalInput").focus(), 100);
+    }
+
+    function toggleRole() {
+      if (currentRole === "owner") {
+        currentRole = "worker";
+        localStorage.setItem(STORAGE_KEY_ROLE, currentRole);
+        const activeTab = document.querySelector(".tab-panel.active")?.id;
+        if (activeTab === "tab-finance") switchTab("daily");
+        renderAll();
+        showToast("Đã chuyển sang chế độ Công nhân (ẩn giá tiền)");
+      } else {
+        const pin = (state.coop.ownerPin || "").trim();
+        if (!pin) {
+          currentRole = "owner";
+          localStorage.setItem(STORAGE_KEY_ROLE, currentRole);
+          renderAll();
+          showToast("Đã mở chế độ Chủ trại", "ok");
+        } else {
+          openPinModal();
+        }
+      }
+    }
+
+    window.clearDemoConfirm = async function () {
+      if (!confirm("Xóa toàn bộ dữ liệu mẫu để bắt đầu nhập số liệu thật cho chuồng của anh?")) return;
+      state = createEmptyData();
+      saveLocalState();
+      renderAll();
+      showToast("Đã xóa dữ liệu mẫu. Anh có thể bắt đầu nhập thật!", "ok");
+    };
+
+    // =========================================================================
+    // XUẤT CSV (EXCEL UTF-8 BOM) & SAO LƯU JSON
+    // =========================================================================
+    function exportMonthlyCsv() {
+      const m = computeMetrics(selectedMonth);
+      const header = ["Ngày", "Gà đầu ngày", "Gà chết", "Gà loại", "Cám (bao)", "Cám (kg)", "Định mức (g/con)", "Trứng đạt (vỉ)", "Trứng đạt lẻ", "Tổng trứng đạt", "Trứng dập", "Tổng trứng", "Tỷ lệ đẻ (%)", "Tỷ lệ dập (%)", "Ghi chú"];
+      const csvRows = [header.join(",")];
+      const csvCell = v => `"${String(v ?? "").replace(/"/g, '""')}"`;
+
+      m.dailySeries.forEach(r => {
+        csvRows.push([
+          r.date, r.hensStart, r.mortality, r.culled, r.feedBags, r.feedKg,
+          r.feedPerHen.toFixed(1), r.eggGoodTrays, r.eggGoodLoose, r.eggGoodTotal,
+          r.eggCracked, r.totalEgg, r.layRate.toFixed(2), r.crackRate.toFixed(2),
+          csvCell(r.note)
+        ].join(","));
+      });
+
+      csvRows.push("");
+      csvRows.push(`"TỔNG KẾT THÁNG ${formatMonthVN(selectedMonth)}"`);
+      csvRows.push(`"Tổng trứng thu",${m.mEggsTotal}`);
+      csvRows.push(`"Tổng cám cho ăn (kg)",${m.mFeedKg.toFixed(1)}`);
+      csvRows.push(`"Tỷ lệ đẻ TB (%)",${m.mLayRate.toFixed(2)}`);
+      csvRows.push(`"Định mức cám TB (g/con)",${m.mFeedPerHen.toFixed(1)}`);
+      csvRows.push(`"Tỷ lệ trứng dập (%)",${m.mCrackRate.toFixed(2)}`);
+      if (currentRole === "owner") {
+        csvRows.push(`"Chi phí cám/quả trứng (đ)",${Math.round(m.mFeedCostPerEgg)}`);
+        csvRows.push(`"Doanh thu tháng (đ)",${Math.round(m.mRevenue)}`);
+        csvRows.push(`"Chi phí cám tiêu thụ (đ)",${Math.round(m.mFeedCostConsumed)}`);
+        csvRows.push(`"Chi phí vận hành khác (đ)",${Math.round(m.mOpsExpense)}`);
+        csvRows.push(`"Lãi/Lỗ ước tính (đ)",${Math.round(m.mProfitEcon)}`);
+      }
+
+      const blob = new Blob(["\uFEFF" + csvRows.join("\r\n")], { type: "text/csv;charset=utf-8;" });
+      downloadBlob(blob, `bao-cao-ga-de-${selectedMonth}.csv`);
+      showToast("Đã xuất file CSV mở bằng Excel!", "ok");
+    }
+
+    function downloadBlob(blob, filename) {
+      const a = document.createElement("a");
+      a.href = URL.createObjectURL(blob);
+      a.download = filename;
+      document.body.appendChild(a);
+      a.click();
+      setTimeout(() => { URL.revokeObjectURL(a.href); a.remove(); }, 500);
+    }
+
+    // =========================================================================
+    // KẾT NỐI GOOGLE FIREBASE (CLOUD FIRESTORE v13.5.1 MODULAR ESM)
+    // =========================================================================
+    function parseFirebaseConfigText(raw) {
+      let s = String(raw || "").trim();
+      if (!s) throw new Error("Vui lòng dán cấu hình firebaseConfig.");
+      // Try direct JSON first
+      try { return validateFbCfg(JSON.parse(s)); } catch (_) {}
+
+      // Extract object literal { ... } safely (no eval)
+      const start = s.indexOf("{");
+      const end = s.lastIndexOf("}");
+      if (start === -1 || end <= start) throw new Error("Không tìm thấy cặp dấu { ... } trong cấu hình.");
+      s = s.slice(start, end + 1);
+      // Remove comments
+      s = s.replace(/\/\*[\s\S]*?\*\//g, "").replace(/^\s*\/\/.*$/gm, "");
+      // Replace single quotes around values with double quotes, quote bare keys
+      s = s.replace(/'([^']*)'/g, (_, inner) => `"${inner.replace(/"/g, '\\"')}"`);
+      s = s.replace(/([{,]\s*)([a-zA-Z0-9_]+)\s*:/g, '$1"$2":');
+      // Remove trailing commas
+      s = s.replace(/,\s*([}\]])/g, "$1");
+      const obj = JSON.parse(s);
+      return validateFbCfg(obj);
+    }
+
+    function validateFbCfg(obj) {
+      if (!obj || typeof obj !== "object") throw new Error("Cấu hình không hợp lệ.");
+      if (!obj.apiKey || !obj.projectId || !obj.appId) {
+        throw new Error("Thiếu apiKey, projectId hoặc appId trong firebaseConfig.");
+      }
+      return obj;
+    }
+
+    function getSavedFbSettings() {
+      try {
+        const raw = localStorage.getItem(STORAGE_KEY_FB);
+        if (raw) {
+          const parsed = JSON.parse(raw);
+          if (parsed && parsed.config) return parsed;
+        }
+      } catch (_) {}
+      if (DEFAULT_FIREBASE_CONFIG) {
+        return {
+          config: DEFAULT_FIREBASE_CONFIG,
+          coopId: DEFAULT_COOP_ID,
+          requireAuth: "none"
+        };
+      }
+      return null;
+    }
+
+    function clearFbUnsubs() {
+      fbRuntime.unsubs.forEach(fn => { try { fn(); } catch (_) {} });
+      fbRuntime.unsubs = [];
+    }
+
+    function updateFbUiBadge() {
+      const badge = document.getElementById("fbStatusBadge");
+      const authBox = document.getElementById("fbAuthBox");
+      if (fbRuntime.mode === "online") {
+        badge.className = "badge badge-green";
+        badge.textContent = "Đang đồng bộ Online";
+      } else if (fbRuntime.mode === "auth_needed") {
+        badge.className = "badge badge-amber";
+        badge.textContent = "Cần đăng nhập";
+      } else if (fbRuntime.mode === "error") {
+        badge.className = "badge badge-red";
+        badge.textContent = "Lỗi kết nối";
+      } else {
+        badge.className = "badge badge-amber";
+        badge.textContent = "Chưa kết nối";
+      }
+
+      if (authBox) {
+        authBox.style.display = fbRuntime.requireAuth === "email" && fbRuntime.auth ? "block" : "none";
+        const authTxt = document.getElementById("fbAuthStateText");
+        const fields = document.getElementById("fbAuthFormFields");
+        const inBtn = document.getElementById("btnFbSignIn");
+        const outBtn = document.getElementById("btnFbSignOut");
+        if (fbRuntime.user) {
+          authTxt.textContent = `Đã đăng nhập: ${fbRuntime.user.email}`;
+          fields.style.display = "none";
+          inBtn.style.display = "none";
+          outBtn.style.display = "inline-flex";
+        } else {
+          authTxt.textContent = "Chưa đăng nhập Firebase Auth (cần đăng nhập để đọc/ghi)";
+          fields.style.display = "grid";
+          inBtn.style.display = "inline-flex";
+          outBtn.style.display = "none";
+        }
+      }
+      renderAll();
+    }
+
+    async function connectFirebase(settings) {
+      clearFbUnsubs();
+      fbRuntime.mode = "connecting";
+      fbRuntime.message = "Đang nối...";
+      fbRuntime.coopId = (settings.coopId || "chuong-1").replace(/[^a-zA-Z0-9_-]/g, "-") || "chuong-1";
+      fbRuntime.requireAuth = settings.requireAuth || "none";
+      updateFbUiBadge();
+
+      try {
+        const appMod = await import(`https://www.gstatic.com/firebasejs/${FIREBASE_SDK_VERSION}/firebase-app.js`);
+        const fsMod = await import(`https://www.gstatic.com/firebasejs/${FIREBASE_SDK_VERSION}/firebase-firestore.js`);
+        fbRuntime.sdk = fsMod;
+
+        const existingApps = appMod.getApps ? appMod.getApps() : [];
+        const app = existingApps.length ? appMod.getApp() : appMod.initializeApp(settings.config);
+        const db = fsMod.getFirestore(app);
+        fbRuntime.db = db;
+
+        if (fbRuntime.requireAuth === "email") {
+          const authMod = await import(`https://www.gstatic.com/firebasejs/${FIREBASE_SDK_VERSION}/firebase-auth.js`);
+          fbRuntime.authSdk = authMod;
+          const auth = authMod.getAuth(app);
+          fbRuntime.auth = auth;
+
+          authMod.onAuthStateChanged(auth, user => {
+            fbRuntime.user = user;
+            if (user) {
+              subscribeFirestore();
+            } else {
+              clearFbUnsubs();
+              fbRuntime.connected = false;
+              fbRuntime.mode = "auth_needed";
+              fbRuntime.message = "Chưa ĐN";
+              updateFbUiBadge();
+            }
+          });
+        } else {
+          subscribeFirestore();
+        }
+      } catch (err) {
+        fbRuntime.connected = false;
+        fbRuntime.mode = "error";
+        fbRuntime.message = "Lỗi FB";
+        console.error("Firebase init error:", err);
+        showToast("Lỗi kết nối Firebase: " + (err.message || err), "err");
+        updateFbUiBadge();
+      }
+    }
+
+    function subscribeFirestore() {
+      clearFbUnsubs();
+      const { doc, collection, onSnapshot } = fbRuntime.sdk;
+      const db = fbRuntime.db;
+      const cid = fbRuntime.coopId;
+
+      const onErr = err => {
+        console.error("Firestore listen error:", err);
+        fbRuntime.connected = false;
+        fbRuntime.mode = "error";
+        fbRuntime.message = "Lỗi quyền";
+        showToast("Firestore lỗi quyền hoặc mạng: " + (err.message || ""), "err");
+        updateFbUiBadge();
+      };
+
+      const coopRef = doc(db, "coops", cid);
+      fbRuntime.unsubs.push(onSnapshot(coopRef, snap => {
+        fbRuntime.connected = true;
+        fbRuntime.mode = "online";
+        fbRuntime.message = "Online";
+        if (snap.exists()) {
+          const d = snap.data();
+          if (d && d.coop) {
+            state.coop = { ...state.coop, ...d.coop };
+            state.isDemo = false;
+            saveLocalState();
+          }
+        }
+        updateFbUiBadge();
+      }, onErr));
+
+      const listenCol = (colName, targetKey) => {
+        fbRuntime.unsubs.push(onSnapshot(collection(db, "coops", cid, colName), snap => {
+          const items = [];
+          snap.forEach(ds => items.push({ ...ds.data(), id: ds.id }));
+          if (items.length > 0 || !state.isDemo) {
+            state[targetKey] = items;
+            if (items.length > 0) state.isDemo = false;
+            saveLocalState();
+            renderAll();
+          }
+        }, onErr));
+      };
+
+      listenCol("dailyLogs", "dailyLogs");
+      listenCol("feedImports", "feedImports");
+      listenCol("sales", "sales");
+      listenCol("expenses", "expenses");
+    }
+
+    async function fbSetDoc(colName, docId, payload) {
+      if (!fbRuntime.connected || !fbRuntime.db || !fbRuntime.sdk) return;
+      try {
+        const { doc, setDoc } = fbRuntime.sdk;
+        await setDoc(doc(fbRuntime.db, "coops", fbRuntime.coopId, colName, String(docId)), payload);
+      } catch (err) {
+        console.error("fbSetDoc error:", err);
+        showToast("Lưu online lỗi (đã lưu tạm trên máy): " + (err.message || ""), "err");
+      }
+    }
+
+    async function fbSaveCoopProfile() {
+      if (!fbRuntime.connected || !fbRuntime.db || !fbRuntime.sdk) return;
+      try {
+        const { doc, setDoc } = fbRuntime.sdk;
+        await setDoc(doc(fbRuntime.db, "coops", fbRuntime.coopId), { coop: state.coop, updatedAt: Date.now() }, { merge: true });
+      } catch (err) {
+        console.error("fbSaveCoopProfile error:", err);
+        showToast("Không cập nhật được hồ sơ chuồng online", "err");
+      }
+    }
+
+    async function fbDeleteDoc(colName, docId) {
+      if (!fbRuntime.connected || !fbRuntime.db || !fbRuntime.sdk) return;
+      try {
+        const { doc, deleteDoc } = fbRuntime.sdk;
+        await deleteDoc(doc(fbRuntime.db, "coops", fbRuntime.coopId, colName, String(docId)));
+      } catch (err) {
+        console.error("fbDeleteDoc error:", err);
+        showToast("Xóa online lỗi: " + (err.message || ""), "err");
+      }
+    }
+
+    async function pushAllLocalToFirebase() {
+      if (!fbRuntime.connected || !fbRuntime.db || !fbRuntime.sdk) {
+        showToast("Hãy kết nối Firebase trước khi đẩy dữ liệu!", "err");
+        return;
+      }
+      if (!confirm(`Đẩy toàn bộ dữ liệu trên máy này lên Firebase (coops/${fbRuntime.coopId})? Dữ liệu trùng mã sẽ được cập nhật.`)) return;
+      try {
+        const { doc, writeBatch } = fbRuntime.sdk;
+        const db = fbRuntime.db;
+        const cid = fbRuntime.coopId;
+        const ops = [];
+        ops.push({ ref: doc(db, "coops", cid), data: { coop: state.coop, updatedAt: Date.now() }, merge: true });
+        state.dailyLogs.forEach(r => ops.push({ ref: doc(db, "coops", cid, "dailyLogs", r.date), data: r }));
+        state.feedImports.forEach(f => ops.push({ ref: doc(db, "coops", cid, "feedImports", f.id), data: f }));
+        state.sales.forEach(s => ops.push({ ref: doc(db, "coops", cid, "sales", s.id), data: s }));
+        state.expenses.forEach(e => ops.push({ ref: doc(db, "coops", cid, "expenses", e.id), data: e }));
+
+        for (let i = 0; i < ops.length; i += 400) {
+          const batch = writeBatch(db);
+          ops.slice(i, i + 400).forEach(op => op.merge ? batch.set(op.ref, op.data, { merge: true }) : batch.set(op.ref, op.data));
+          await batch.commit();
+        }
+        state.isDemo = false;
+        saveLocalState();
+        renderAll();
+        showToast(`Đã đẩy thành công ${ops.length} bản ghi lên Firebase!`, "ok");
+      } catch (err) {
+        console.error(err);
+        showToast("Lỗi khi đẩy dữ liệu: " + (err.message || err), "err");
+      }
+    }
+
+    // =========================================================================
+    // KHỞI TẠO & GẮN SỰ KIỆN
+    // =========================================================================
+    function init() {
+      state = loadLocalState();
+      const today = getTodayISO();
+
+      // Default form dates
+      document.getElementById("dDate").value = today;
+      document.getElementById("fDate").value = today;
+      document.getElementById("sDate").value = today;
+      document.getElementById("eDate").value = today;
+      document.getElementById("fBagWeight").value = state.coop.bagWeightKg || 25;
+
+      // Navigation tabs
+      document.querySelectorAll("[data-tab]").forEach(btn => {
+        btn.addEventListener("click", () => switchTab(btn.dataset.tab));
+      });
+
+      document.querySelectorAll(".seg-btn").forEach(btn => {
+        btn.addEventListener("click", () => switchSubTab(btn.dataset.subtab));
+      });
+
+      // Month picker
+      document.getElementById("monthPicker").addEventListener("change", e => {
+        if (e.target.value) {
+          selectedMonth = e.target.value;
+          renderAll();
+        }
+      });
+
+      // Sync badge click -> jump to Settings
+      document.getElementById("syncBadge").addEventListener("click", () => switchTab("settings"));
+      document.getElementById("roleToggleBtn").addEventListener("click", toggleRole);
+
+      // PIN Modal
+      document.getElementById("btnCancelPin").addEventListener("click", () => {
+        document.getElementById("pinModal").classList.remove("open");
+      });
+      document.getElementById("btnConfirmPin").addEventListener("click", () => {
+        const entered = document.getElementById("pinModalInput").value.trim();
+        if (entered === (state.coop.ownerPin || "").trim()) {
+          currentRole = "owner";
+          localStorage.setItem(STORAGE_KEY_ROLE, currentRole);
+          document.getElementById("pinModal").classList.remove("open");
+          renderAll();
+          showToast("Đã mở khóa chế độ Chủ trại!", "ok");
+        } else {
+          showToast("Sai mã PIN!", "err");
+        }
+      });
+
+      // Daily form auto-conversion bags <-> kg
+      document.getElementById("dFeedBags").addEventListener("input", e => {
+        const bags = Number(e.target.value) || 0;
+        const bw = Number(state.coop.bagWeightKg) || 25;
+        document.getElementById("dFeedKg").value = Number((bags * bw).toFixed(1));
+        updateDailyLivePreview();
+      });
+      document.getElementById("dFeedKg").addEventListener("input", e => {
+        const kg = Number(e.target.value) || 0;
+        const bw = Number(state.coop.bagWeightKg) || 25;
+        document.getElementById("dFeedBags").value = Number((kg / bw).toFixed(2));
+        updateDailyLivePreview();
+      });
+      ["dDate", "dMortality", "dCulled", "dEggTrays", "dEggLoose", "dEggCracked"].forEach(id => {
+        document.getElementById(id).addEventListener("input", updateDailyLivePreview);
+      });
+      document.getElementById("btnResetDaily").addEventListener("click", resetDailyForm);
+
+      document.getElementById("dailyForm").addEventListener("submit", async e => {
+        e.preventDefault();
+        const date = document.getElementById("dDate").value;
+        if (!date) return;
+        const mortality = Math.max(0, Math.round(Number(document.getElementById("dMortality").value) || 0));
+        const culled = Math.max(0, Math.round(Number(document.getElementById("dCulled").value) || 0));
+        const feedBags = Math.max(0, Number(document.getElementById("dFeedBags").value) || 0);
+        const feedKg = Math.max(0, Number(document.getElementById("dFeedKg").value) || 0);
+        const eggGoodTrays = Math.max(0, Math.round(Number(document.getElementById("dEggTrays").value) || 0));
+        const eggGoodLoose = Math.max(0, Math.round(Number(document.getElementById("dEggLoose").value) || 0));
+        const eggCracked = Math.max(0, Math.round(Number(document.getElementById("dEggCracked").value) || 0));
+        const eggGoodTotal = eggGoodTrays * 30 + eggGoodLoose;
+        const rec = {
+          id: date, date, mortality, culled, feedBags, feedKg,
+          eggGoodTrays, eggGoodLoose, eggCracked, eggGoodTotal,
+          eggTotal: eggGoodTotal + eggCracked,
+          note: document.getElementById("dNote").value.trim(),
+          updatedAt: Date.now()
+        };
+
+        const idx = state.dailyLogs.findIndex(x => x.date === date);
+        if (idx >= 0) state.dailyLogs[idx] = rec;
+        else state.dailyLogs.push(rec);
+        selectedMonth = date.slice(0, 7);
+        saveLocalState();
+        await fbSetDoc("dailyLogs", date, rec);
+        resetDailyForm();
+        renderAll();
+        showToast(`Đã lưu nhật ký ngày ${formatDateVN(date)}!`, "ok");
+      });
+
+      // Feed Import Form
+      ["fBags", "fBagWeight", "fPricePerBag"].forEach(id => {
+        document.getElementById(id).addEventListener("input", updateFeedLivePreview);
+      });
+      document.getElementById("btnResetFeed").addEventListener("click", () => {
+        document.getElementById("fEditId").value = "";
+        document.getElementById("feedForm").reset();
+        document.getElementById("fDate").value = getTodayISO();
+        document.getElementById("fBagWeight").value = state.coop.bagWeightKg || 25;
+        document.getElementById("feedFormTitle").textContent = "Ghi nhận đợt nhập cám";
+        updateFeedLivePreview();
+      });
+      document.getElementById("feedForm").addEventListener("submit", async e => {
+        e.preventDefault();
+        const editId = document.getElementById("fEditId").value;
+        const id = editId || genId("fi");
+        const bags = Number(document.getElementById("fBags").value) || 0;
+        const bagWeightKg = Number(document.getElementById("fBagWeight").value) || 25;
+        const pricePerBag = Number(document.getElementById("fPricePerBag").value) || 0;
+        const totalKg = bags * bagWeightKg;
+        const totalCost = bags * pricePerBag;
+        const rec = {
+          id,
+          date: document.getElementById("fDate").value,
+          name: document.getElementById("fName").value.trim(),
+          supplier: document.getElementById("fSupplier").value.trim(),
+          bags, bagWeightKg, totalKg, pricePerBag, totalCost,
+          note: document.getElementById("fNote").value.trim()
+        };
+        const idx = state.feedImports.findIndex(x => x.id === id);
+        if (idx >= 0) state.feedImports[idx] = rec;
+        else state.feedImports.push(rec);
+        saveLocalState();
+        await fbSetDoc("feedImports", id, rec);
+        document.getElementById("btnResetFeed").click();
+        renderAll();
+        showToast("Đã lưu phiếu nhập cám!", "ok");
+      });
+
+      // Sales Form
+      document.getElementById("sCategory").addEventListener("change", syncSaleFormCategoryUI);
+      ["sTrays", "sLoose", "sPriceMode", "sQtyUnit", "sUnitNote", "sUnitPrice"].forEach(id => {
+        document.getElementById(id).addEventListener("input", updateSaleLivePreview);
+      });
+      document.getElementById("btnResetSale").addEventListener("click", () => {
+        document.getElementById("sEditId").value = "";
+        document.getElementById("saleForm").reset();
+        document.getElementById("sDate").value = getTodayISO();
+        document.getElementById("sCategory").value = "egg_good";
+        document.getElementById("sUnitPrice").value = 2300;
+        document.getElementById("saleFormTitle").textContent = "Ghi nhận bán hàng / xuất trứng";
+        syncSaleFormCategoryUI();
+      });
+      document.getElementById("saleForm").addEventListener("submit", async e => {
+        e.preventDefault();
+        const editId = document.getElementById("sEditId").value;
+        const id = editId || genId("sa");
+        const category = document.getElementById("sCategory").value;
+        const unitPrice = Number(document.getElementById("sUnitPrice").value) || 0;
+        let qtyTrays = 0, qtyLoose = 0, qtyUnit = 0, unitLabel = "quả", priceMode = "per_egg", totalAmount = 0;
+        if (category === "egg_good") {
+          qtyTrays = Math.max(0, Math.round(Number(document.getElementById("sTrays").value) || 0));
+          qtyLoose = Math.max(0, Math.round(Number(document.getElementById("sLoose").value) || 0));
+          qtyUnit = qtyTrays * 30 + qtyLoose;
+          priceMode = document.getElementById("sPriceMode").value;
+          totalAmount = priceMode === "per_tray" ? Math.round((qtyUnit / 30) * unitPrice) : Math.round(qtyUnit * unitPrice);
+        } else {
+          qtyUnit = Number(document.getElementById("sQtyUnit").value) || 0;
+          unitLabel = document.getElementById("sUnitNote").value.trim() || "đơn vị";
+          priceMode = "unit";
+          totalAmount = Math.round(qtyUnit * unitPrice);
+        }
+        if (qtyUnit <= 0) { showToast("Số lượng bán phải lớn hơn 0!", "err"); return; }
+
+        const rec = {
+          id,
+          date: document.getElementById("sDate").value,
+          category, qtyTrays, qtyLoose, qtyUnit, unitLabel, priceMode, unitPrice, totalAmount,
+          buyer: document.getElementById("sBuyer").value.trim(),
+          status: document.getElementById("sStatus").value,
+          note: document.getElementById("sNote").value.trim()
+        };
+        const idx = state.sales.findIndex(x => x.id === id);
+        if (idx >= 0) state.sales[idx] = rec;
+        else state.sales.push(rec);
+        selectedMonth = rec.date.slice(0, 7);
+        saveLocalState();
+        await fbSetDoc("sales", id, rec);
+        document.getElementById("btnResetSale").click();
+        renderAll();
+        showToast("Đã lưu phiếu bán hàng!", "ok");
+      });
+
+      // Expense Form
+      document.getElementById("btnResetExp").addEventListener("click", () => {
+        document.getElementById("eEditId").value = "";
+        document.getElementById("expForm").reset();
+        document.getElementById("eDate").value = getTodayISO();
+        document.getElementById("expFormTitle").textContent = "Ghi nhận chi phí vận hành khác";
+      });
+      document.getElementById("expForm").addEventListener("submit", async e => {
+        e.preventDefault();
+        const editId = document.getElementById("eEditId").value;
+        const id = editId || genId("ex");
+        const rec = {
+          id,
+          date: document.getElementById("eDate").value,
+          category: document.getElementById("eCategory").value,
+          amount: Math.max(0, Math.round(Number(document.getElementById("eAmount").value) || 0)),
+          note: document.getElementById("eNote").value.trim()
+        };
+        const idx = state.expenses.findIndex(x => x.id === id);
+        if (idx >= 0) state.expenses[idx] = rec;
+        else state.expenses.push(rec);
+        selectedMonth = rec.date.slice(0, 7);
+        saveLocalState();
+        await fbSetDoc("expenses", id, rec);
+        document.getElementById("btnResetExp").click();
+        renderAll();
+        showToast("Đã lưu khoản chi!", "ok");
+      });
+
+      // Coop Profile Form
+      document.getElementById("coopForm").addEventListener("submit", async e => {
+        e.preventDefault();
+        state.coop = {
+          name: document.getElementById("cName").value.trim() || "Chuồng 1",
+          breed: document.getElementById("cBreed").value.trim(),
+          initialCount: Math.max(1, Math.round(Number(document.getElementById("cInitial").value) || 5000)),
+          startDate: document.getElementById("cStartDate").value || getTodayISO(),
+          startAgeWeeks: Math.max(0, Math.round(Number(document.getElementById("cStartAgeWeeks").value) || 0)),
+          bagWeightKg: Math.max(1, Number(document.getElementById("cBagWeight").value) || 25),
+          feedAlertDays: Math.max(1, Math.round(Number(document.getElementById("cFeedAlertDays").value) || 5)),
+          targetRate: Math.max(1, Number(document.getElementById("cTargetRate").value) || 90),
+          feedLow: Math.max(1, Number(document.getElementById("cFeedLow").value) || 105),
+          feedHigh: Math.max(1, Number(document.getElementById("cFeedHigh").value) || 115),
+          ownerPin: document.getElementById("cOwnerPin").value.trim()
+        };
+        saveLocalState();
+        await fbSaveCoopProfile();
+        renderAll();
+        showToast("Đã lưu thông tin chuồng!", "ok");
+      });
+
+      // Exports & Backups
+      document.getElementById("btnExportCsvMonth").addEventListener("click", exportMonthlyCsv);
+      document.getElementById("btnBackupJson").addEventListener("click", () => {
+        const blob = new Blob([JSON.stringify(state, null, 2)], { type: "application/json" });
+        downloadBlob(blob, `sao-luu-chuong-ga-${getTodayISO()}.json`);
+        showToast("Đã tải file sao lưu JSON!", "ok");
+      });
+      document.getElementById("inputRestoreJson").addEventListener("change", e => {
+        const file = e.target.files?.[0];
+        if (!file) return;
+        const reader = new FileReader();
+        reader.onload = () => {
+          try {
+            const parsed = JSON.parse(reader.result);
+            if (!parsed.coop || !Array.isArray(parsed.dailyLogs)) throw new Error("Cấu trúc file không đúng.");
+            state = parsed;
+            saveLocalState();
+            renderAll();
+            showToast("Khôi phục dữ liệu thành công!", "ok");
+          } catch (err) {
+            showToast("File sao lưu không hợp lệ: " + err.message, "err");
+          }
+        };
+        reader.readAsText(file);
+        e.target.value = "";
+      });
+      document.getElementById("btnReloadDemo").addEventListener("click", () => {
+        if (!confirm("Thay dữ liệu trên máy bằng dữ liệu mẫu 5.000 gà đẻ?")) return;
+        state = createDemoData();
+        saveLocalState();
+        renderAll();
+        showToast("Đã nạp lại dữ liệu mẫu!", "ok");
+      });
+      document.getElementById("btnClearAllData").addEventListener("click", clearDemoConfirm);
+
+      // Firebase UI
+      const savedFb = getSavedFbSettings();
+      if (savedFb) {
+        document.getElementById("fbCoopId").value = savedFb.coopId || DEFAULT_COOP_ID;
+        document.getElementById("fbRequireAuth").value = savedFb.requireAuth || "none";
+        document.getElementById("fbConfigInput").value = JSON.stringify(savedFb.config, null, 2);
+        connectFirebase(savedFb);
+      }
+
+      document.getElementById("btnFbSaveConnect").addEventListener("click", () => {
+        try {
+          const config = parseFirebaseConfigText(document.getElementById("fbConfigInput").value);
+          const coopId = document.getElementById("fbCoopId").value.trim() || "chuong-1";
+          const requireAuth = document.getElementById("fbRequireAuth").value;
+          const settings = { config, coopId, requireAuth };
+          localStorage.setItem(STORAGE_KEY_FB, JSON.stringify(settings));
+          document.getElementById("fbConfigInput").value = JSON.stringify(config, null, 2);
+          connectFirebase(settings);
+          showToast("Đang kết nối tới Firebase...", "ok");
+        } catch (err) {
+          showToast(err.message || "Cấu hình không hợp lệ", "err");
+        }
+      });
+
+      document.getElementById("btnFbPushLocal").addEventListener("click", pushAllLocalToFirebase);
+
+      document.getElementById("btnFbDisconnect").addEventListener("click", () => {
+        if (!confirm("Ngắt kết nối Firebase và quay về lưu nội bộ trên máy này?")) return;
+        clearFbUnsubs();
+        localStorage.removeItem(STORAGE_KEY_FB);
+        fbRuntime = { ...fbRuntime, connected: false, mode: "local", message: "Nội bộ", db: null, auth: null, user: null };
+        updateFbUiBadge();
+        showToast("Đã ngắt kết nối Firebase");
+      });
+
+      document.getElementById("btnFbSignIn").addEventListener("click", async () => {
+        const email = document.getElementById("fbEmail").value.trim();
+        const pass = document.getElementById("fbPass").value;
+        if (!email || !pass) { showToast("Nhập đủ email và mật khẩu!", "err"); return; }
+        try {
+          await fbRuntime.authSdk.signInWithEmailAndPassword(fbRuntime.auth, email, pass);
+          showToast("Đăng nhập thành công!", "ok");
+        } catch (err) {
+          showToast("Đăng nhập lỗi: " + (err.message || err), "err");
+        }
+      });
+
+      document.getElementById("btnFbSignOut").addEventListener("click", async () => {
+        try {
+          await fbRuntime.authSdk.signOut(fbRuntime.auth);
+          showToast("Đã đăng xuất Firebase");
+        } catch (_) {}
+      });
+
+      updateFeedLivePreview();
+      syncSaleFormCategoryUI();
+      renderAll();
+    }
+
+    document.addEventListener("DOMContentLoaded", init);
+  </script>
+</body>
+</html>
