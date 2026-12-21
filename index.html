@@ -807,7 +807,20 @@
         <button class="subtab" data-fin-sub="report">📊 Báo cáo</button>
       </div>
       <div id="finance-transactions">
-      <div class="card">
+      <div class="card" id="eggPriceCard">
+        <div class="card-header"><h2 class="card-title">📈 Cập nhật giá trứng thị trường hằng ngày</h2></div>
+        <form id="eggPriceForm">
+          <div class="form-grid">
+            <div class="field"><label for="eggPriceDate">Ngày áp dụng *</label><input type="date" id="eggPriceDate" required /></div>
+            <div class="field"><label for="eggPriceCategory">Loại trứng</label><input id="eggPriceCategory" value="Trứng đạt loại 1" required /></div>
+            <div class="field"><label for="eggPricePerEgg">Giá thị trường (đ/quả) *</label><input type="number" id="eggPricePerEgg" min="0" step="10" required placeholder="VD: 2.800" /></div>
+            <div class="field"><label for="eggPriceSource">Mối / khu vực tham chiếu</label><input id="eggPriceSource" placeholder="VD: Mối thu mua tại địa phương" /></div>
+          </div>
+          <div class="btn-row"><button class="btn btn-primary" type="submit">Lưu giá ngày</button></div>
+        </form>
+        <div class="table-wrap" style="margin-top:12px"><table><thead><tr><th>Ngày</th><th>Loại trứng</th><th>Giá/quả</th><th>Giá/vỉ 30 quả</th><th>Mối tham chiếu</th><th></th></tr></thead><tbody id="eggPriceRows"></tbody></table></div>
+        <p class="muted">Giá do anh nhập thủ công. Khi lập giao dịch bán trứng, phần mềm lấy giá gần nhất có ngày áp dụng không sau ngày bán. Giá đã lưu trên giao dịch không tự thay đổi khi anh cập nhật bảng giá.</p>
+      </div>
         <div class="card-header">
           <h2 class="card-title" id="seFormTitle">Ghi nhận Bán hàng &amp; Chi phí khác</h2>
         </div>
@@ -3368,6 +3381,43 @@
       toast("Đã xóa công thức.");
     };
 
+    // Bảng giá thị trường trứng do chủ trại nhập hằng ngày.
+    state.eggMarketPrices = Array.isArray(state.eggMarketPrices) ? state.eggMarketPrices : [];
+    $("eggPriceDate").value = todayStr();
+    function latestEggPrice(date, category) {
+      return state.eggMarketPrices.filter(p => p.date <= date && (!category || p.category === category))
+        .sort((a,b) => b.date.localeCompare(a.date) || (b.updatedAt||0)-(a.updatedAt||0))[0] || null;
+    }
+    function renderEggPrices() {
+      const rows = [...state.eggMarketPrices].sort((a,b)=>b.date.localeCompare(a.date)).slice(0,30);
+      $("eggPriceRows").innerHTML = rows.length ? rows.map(p => `<tr><td>${fmtDate(p.date)}</td><td>${esc(p.category)}</td><td>${fmtNum(p.pricePerEgg)} đ</td><td>${fmtNum(p.pricePerEgg*30)} đ</td><td>${esc(p.source||"—")}</td><td><button type="button" class="btn btn-sm btn-danger" onclick="window._delEggPrice('${p.id}')">Xóa</button></td></tr>`).join("") : '<tr><td colspan="6" class="muted">Chưa có giá thị trường. Nhập giá đầu tiên ở trên.</td></tr>';
+    }
+    $("eggPriceForm").addEventListener("submit", e => {
+      e.preventDefault(); if (role !== "owner") return;
+      const rec = {id:uid("ep"), date:$("eggPriceDate").value, category:$("eggPriceCategory").value.trim() || "Trứng đạt loại 1",
+        pricePerEgg:num($("eggPricePerEgg").value), source:$("eggPriceSource").value.trim(), updatedAt:Date.now()};
+      if (!rec.date || rec.pricePerEgg <= 0) { toast("Vui lòng nhập ngày và giá lớn hơn 0."); return; }
+      state.eggMarketPrices.push(rec); commitState(); renderEggPrices(); applyEggMarketPrice();
+      $("eggPricePerEgg").value = ""; toast("Đã lưu giá thị trường.");
+    });
+    window._delEggPrice = id => {
+      if (role !== "owner" || !confirm("Xóa dòng giá thị trường này?")) return;
+      state.eggMarketPrices = state.eggMarketPrices.filter(p=>p.id!==id); commitState(); renderEggPrices(); applyEggMarketPrice();
+    };
+    function applyEggMarketPrice() {
+      if ($("seType").value !== "sale_egg") return;
+      const p = latestEggPrice($("seDate").value || todayStr(), $("seCat").value.trim() || "Trứng đạt loại 1");
+      if (!p) return;
+      const qty = num($("seQty").value), unit = $("seUnit").value;
+      const eggs = unit === "vỉ" ? qty*30 : unit === "quả" ? qty : 0;
+      $("seAmount").value = Math.round(eggs*p.pricePerEgg);
+      $("seAmount").dataset.marketPrice = String(p.pricePerEgg);
+      $("seAmount").dataset.marketDate = p.date;
+    }
+    ["seType","seDate","seCat","seQty","seUnit"].forEach(id => $(id).addEventListener("change", applyEggMarketPrice));
+    $("seQty").addEventListener("input", applyEggMarketPrice);
+    renderEggPrices();
+
     // Sales & Expenses
     $("seDate").value = todayStr();
     $("clDate").value = todayStr();
@@ -3382,6 +3432,8 @@
         type: $("seType").value,
         category: $("seCat").value.trim(),
         amount: num($("seAmount").value),
+        marketUnitPrice: $("seType").value === "sale_egg" && $("seAmount").dataset.marketPrice ? num($("seAmount").dataset.marketPrice) : null,
+        marketPriceDate: $("seType").value === "sale_egg" ? ($("seAmount").dataset.marketDate || "") : "",
         qty: num($("seQty").value),
         unit: $("seUnit").value,
         note: $("seNote").value.trim(),
@@ -3395,7 +3447,7 @@
       toast("Đã lưu giao dịch.");
     });
     function resetSEForm() {
-      $("seForm").reset(); $("seEditId").value = ""; $("seDate").value = todayStr(); $("seQty").value = 0;
+      $("seForm").reset(); $("seEditId").value = ""; $("seDate").value = todayStr(); $("seQty").value = 0; $("seAmount").dataset.marketPrice = ""; $("seAmount").dataset.marketDate = "";
       $("seFormTitle").textContent = "Ghi nhận Bán hàng & Chi phí khác";
       $("seSubmitBtn").textContent = "Lưu giao dịch";
       $("seCancelBtn").classList.add("hidden");
@@ -3405,7 +3457,7 @@
       const x = state.salesExpenses.find((i) => i.id === id);
       if (!x || role !== "owner") return;
       $("seEditId").value = x.id; $("seDate").value = x.date; $("seType").value = x.type;
-      $("seCat").value = x.category; $("seAmount").value = x.amount; $("seQty").value = x.qty;
+      $("seCat").value = x.category; $("seAmount").value = x.amount; $("seAmount").dataset.marketPrice = x.marketUnitPrice || ""; $("seAmount").dataset.marketDate = x.marketPriceDate || ""; $("seQty").value = x.qty;
       $("seUnit").value = x.unit; $("seNote").value = x.note || ""; $("sePaidBy").value = x.paidBy || "fund";
       $("seFormTitle").textContent = "Sửa giao dịch ngày " + fmtDate(x.date);
       $("seSubmitBtn").textContent = "Cập nhật";
