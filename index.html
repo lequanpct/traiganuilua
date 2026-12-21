@@ -292,6 +292,7 @@
   </nav>
 
   <!-- MAIN CONTENT -->
+  <div id="demoDataNotice" class="notice warn" style="max-width:1220px;margin:12px auto;padding:12px 16px;border-radius:10px">⚠️ <b>ĐANG XEM DỮ LIỆU MẪU:</b> toàn bộ giao dịch, tên cổ đông và số liệu năm 2026 là giả lập để anh xem thử báo cáo. Hãy thay bằng dữ liệu thật trước khi sử dụng để quản lý hoặc quyết toán.</div>
   <main class="container">
 
     <!-- ==================== TAB: OVERVIEW ==================== -->
@@ -1344,13 +1345,15 @@
     ];
 
     function defaultState() {
+      const demo = createDemoData();
       return {
         updatedAt: 0,
+        demoData: true,
         coop: {
-          name: "Chuồng 1 – Gà Đẻ 5.000",
+          name: "DỮ LIỆU MẪU – Chuồng 1 · Gà đẻ 5.000",
           breed: "Isa Brown",
           initialFlock: 5000,
-          startDate: todayStr(),
+          startDate: "2025-08-01",
           startAgeWeeks: 18,
           lowFeedDays: 5,
           targetLayRate: 90,
@@ -1362,21 +1365,52 @@
         },
         ingredients: DEFAULT_INGREDIENTS.map((x) => ({ ...x })),
         formulas: [
-          {
-            id: "ct-default",
-            name: "Công thức mặc định (anh sửa số lượng thực tế)",
-            items: DEFAULT_INGREDIENTS.map((x) => ({ ingredientId: x.id, kg: 0 }))
-          }
+          { id: "ct-default", name: "Công thức gà đẻ 16% đạm (mẫu)", items: [
+            {ingredientId:"bap",kg:52},{ingredientId:"dau-nanh",kg:25},{ingredientId:"cam-gao",kg:10},
+            {ingredientId:"gao",kg:5},{ingredientId:"bot-da",kg:6},{ingredientId:"premix",kg:2}
+          ] }
         ],
-        purchases: [],
-        mixBatches: [],
-        dailyLogs: [],
-        salesExpenses: [],
-        shareholders: [],
-        capitalLogs: [],
-        dividendCycles: [],
-        depreciationLogs: []
+        ...demo
       };
+    }
+
+    // Bộ dữ liệu minh họa giả lập cho trại 5.000 gà. Chỉ được nạp khi trình duyệt chưa có dữ liệu.
+    function createDemoData() {
+      const purchases=[], mixBatches=[], dailyLogs=[], salesExpenses=[], shareholders=[], capitalLogs=[], dividendCycles=[], depreciationLogs=[];
+      const ids={bap:"bap",soy:"dau-nanh",bran:"cam-gao",rice:"gao",lime:"bot-da",premix:"premix"};
+      const uidDemo=(p,n)=>`${p}-demo-${n}`;
+      const prices={bap:7600,"dau-nanh":12800,"cam-gao":6800,gao:8500,"bot-da":1800,premix:42000};
+      const qtys={bap:5000,"dau-nanh":2500,"cam-gao":1000,gao:500,"bot-da":600,premix:180};
+      const monthNames=["Tháng 01","Tháng 02","Tháng 03","Tháng 04","Tháng 05","Tháng 06","Tháng 07","Tháng 08","Tháng 09","Tháng 10","Tháng 11","Tháng 12"];
+      let flock=5000;
+      for(let m=1;m<=12;m++){
+        const mm=String(m).padStart(2,"0"), base=`2026-${mm}`;
+        Object.entries(qtys).forEach(([ingredientId,qty],j)=>purchases.push({id:uidDemo("pur",m*10+j),date:`${base}-01`,ingredientId,qtyKg:qty,unitPrice:prices[ingredientId],supplier:["Đại lý Minh Phát","Cửa hàng Nông sản Tây Nguyên"][j%2],note:"Phiếu nhập minh họa",paidBy:"fund",enteredBy:"owner",updatedAt:0}));
+        // Một phiếu chờ giá mỗi quý để minh họa cảnh báo công nợ/thiếu đơn giá.
+        if([3,6,9,12].includes(m)) purchases.push({id:uidDemo("pur-pending",m),date:`${base}-03`,ingredientId:"premix",qtyKg:25,unitPrice:null,supplier:"Đại lý Minh Phát",note:"Mẫu phiếu chờ Chủ trại cập nhật giá",paidBy:"fund",enteredBy:"worker",updatedAt:0});
+        for(let b=0;b<2;b++){
+          const items=[{ingredientId:ids.bap,qtyKg:2000},{ingredientId:ids.soy,qtyKg:1000},{ingredientId:ids.bran,qtyKg:400},{ingredientId:ids.rice,qtyKg:200},{ingredientId:ids.lime,qtyKg:250},{ingredientId:ids.premix,qtyKg:80}];
+          mixBatches.push({id:uidDemo("mix",m*10+b),date:`${base}-${b===0?"02":"16"}`,formulaName:"Công thức gà đẻ 16% đạm (mẫu)",items,actualOutputKg:3860-b*25,extraCost:180000,note:"Mẻ trộn minh họa – có hao hụt",enteredBy:"owner",updatedAt:0});
+        }
+        const days=[5,12,19,26];
+        days.forEach((day,k)=>{
+          const dead=(m*3+k)%5===0?1:0, culled=(m+k)%7===0?2:0;
+          const eggs=Math.round(flock*(0.875+0.008*Math.sin((m+k)/2)));
+          const cracked=38+(m*7+k*5)%28;
+          dailyLogs.push({id:uidDemo("dl",m*10+k),date:`${base}-${String(day).padStart(2,"0")}`,dead,culled,feedKg:Math.round(flock*0.108),eggGoodTrays:Math.floor(eggs/30),eggGoodLoose:eggs%30,eggCracked:cracked,note:k===2?"Mẫu: kiểm tra tỷ lệ trứng dập và sức ăn":"Nhật ký sản xuất minh họa",enteredBy:"owner",updatedAt:0});
+          flock=Math.max(0,flock-dead-culled);
+        });
+        const saleEggQty=15000+(m%3)*450;
+        salesExpenses.push({id:uidDemo("se-egg",m),date:`${base}-27`,type:"sale_egg",category:"Trứng đạt loại 1",amount:saleEggQty*(2700+(m%4)*40),qty:saleEggQty,unit:"quả",note:`Bán trứng ${monthNames[m-1]} (dữ liệu mẫu)`,paidBy:"fund",updatedAt:0});
+        salesExpenses.push({id:uidDemo("se-hen",m),date:`${base}-28`,type:"sale_hen",category:"Gà loại / phân gà",amount:1250000+(m%4)*150000,qty:18+(m%5),unit:"con",note:"Thu phụ minh họa",paidBy:"fund",updatedAt:0});
+        salesExpenses.push({id:uidDemo("se-exp1",m),date:`${base}-10`,type:"expense",category:"Điện nước",amount:1450000+(m%3)*100000,qty:1,unit:"lần",note:"Chi phí điện nước mẫu",paidBy:"fund",updatedAt:0});
+        salesExpenses.push({id:uidDemo("se-exp2",m),date:`${base}-20`,type:"expense",category:"Vaccine / thuốc bổ",amount:850000+(m%4)*75000,qty:1,unit:"lần",note:"Chi phí thú y mẫu",paidBy:"fund",updatedAt:0});
+        depreciationLogs.push({id:uidDemo("dep",m),date:`${base}-28`,asset:"Chuồng trại & thiết bị (mẫu)",amount:950000});
+      }
+      ["Anh Hùng","Chị Lan","Anh Minh","Anh Tuấn"].forEach((name,i)=>shareholders.push({id:uidDemo("sh",i+1),name,phone:"",role:"Cổ đông",mode:"auto",note:"Tên và vốn góp giả lập – vui lòng sửa trước khi dùng thật"}));
+      [150000000,120000000,100000000,80000000].forEach((amount,i)=>capitalLogs.push({id:uidDemo("cl",i+1),date:"2025-08-01",personId:uidDemo("sh",i+1),type:"contribute",amount,method:"Chuyển khoản",desc:"Vốn góp giả lập ban đầu"}));
+      // Không tạo kỳ chia lời đã chốt để tránh hiểu nhầm đây là quyết toán thật.
+      return {purchases,mixBatches,dailyLogs,salesExpenses,shareholders,capitalLogs,dividendCycles,depreciationLogs};
     }
 
     function loadState() {
@@ -1385,11 +1419,20 @@
         if (!raw) return defaultState();
         const parsed = JSON.parse(raw);
         const base = defaultState();
-        return { ...base, ...parsed, coop: { ...base.coop, ...(parsed.coop || {}) },
+        const merged = { ...base, ...parsed, coop: { ...base.coop, ...(parsed.coop || {}) },
           shareholders: Array.isArray(parsed.shareholders) ? parsed.shareholders : [],
           capitalLogs: Array.isArray(parsed.capitalLogs) ? parsed.capitalLogs : [],
           dividendCycles: Array.isArray(parsed.dividendCycles) ? parsed.dividendCycles : [],
           depreciationLogs: Array.isArray(parsed.depreciationLogs) ? parsed.depreciationLogs : [] };
+        const activityKeys = ["purchases","mixBatches","dailyLogs","salesExpenses","capitalLogs","dividendCycles","depreciationLogs"];
+        const hasExistingActivity = activityKeys.some((key) => Array.isArray(parsed[key]) && parsed[key].length > 0);
+        // Nếu máy đã lưu trạng thái trống từ phiên bản cũ, tự nạp demo một lần; dữ liệu thật không bị ghi đè.
+        if (!hasExistingActivity && !parsed.demoData) {
+          activityKeys.forEach((key) => { merged[key] = base[key]; });
+          merged.shareholders = base.shareholders;
+          merged.demoData = true;
+        }
+        return merged;
       } catch { return defaultState(); }
     }
 
@@ -1849,6 +1892,7 @@
     // ==================== RENDER FUNCTIONS ====================
     function renderHeader() {
       const L = computeLedger();
+      const demoTag = state.demoData ? " · DỮ LIỆU MẪU – vui lòng thay bằng số liệu thực tế" : "";
       $("hdrTitle").textContent = state.coop.name || "Chuồng gà đẻ";
       const diffDays = Math.max(0, Math.floor((parseLocalDate(todayStr()) - parseLocalDate(state.coop.startDate)) / 86400000));
       const totalDays = num(state.coop.startAgeWeeks) * 7 + diffDays;
@@ -2767,6 +2811,8 @@
       $("depreciationForm").reset();$("depDate").value=todayStr();commitState();toast("Đã lưu khấu hao.");
     });
     function renderAll() {
+      const demoNotice = $("demoDataNotice");
+      if (demoNotice) demoNotice.classList.toggle("hidden", !state.demoData);
       const L = computeLedger();
       renderHeader();
       renderOverview(L);
