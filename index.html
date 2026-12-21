@@ -4,7 +4,7 @@
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0" />
   <title>Quản Lý Trại Gà Đẻ – Cám Tự Trộn</title>
-  <script src="https://cdn.jsdelivr.net/npm/chart.js@4.6.3/dist/chart.umd.min.js"></script>
+  <script src="https://cdn.jsdelivr.net/npm/chart.js@4.6.3/dist/chart.umd.min.js"></script>\n  <script src="https://cdn.jsdelivr.net/npm/xlsx@0.18.5/dist/xlsx.full.min.js"></script>
   <style>
     :root {
       --green-900: #14532d;
@@ -263,7 +263,7 @@
       <button class="navtab" data-tab="daily">📋 Nhật ký</button>
       <button class="navtab" data-tab="feed">🌽 Nguyên liệu &amp; Trộn</button>
       <button class="navtab owner-only" data-tab="finance">₫ Bán &amp; Chi</button>
-      <button class="navtab owner-only" data-tab="reports">📊 Báo cáo</button>
+      <button class="navtab owner-only" data-tab="capital">🤝 Vốn &amp; Cổ đông</button>
       <button class="navtab owner-only" data-tab="settings">⚙ Chuồng &amp; Firebase</button>
     </div>
   </nav>
@@ -559,6 +559,10 @@
                 <label for="pSupplier">Nhà cung cấp</label>
                 <input type="text" id="pSupplier" placeholder="Tên đại lý..." />
               </div>
+              <div class="field owner-only">
+                <label for="pPaidBy">Nguồn tiền thanh toán</label>
+                <select id="pPaidBy"><option value="fund">Quỹ chung trại</option></select>
+              </div>
               <div class="field">
                 <label for="pNote">Ghi chú</label>
                 <input type="text" id="pNote" placeholder="Số lô, độ ẩm, bao bì..." />
@@ -610,6 +614,7 @@
                   <th class="num owner-only">Đơn giá</th>
                   <th class="num owner-only">Thành tiền</th>
                   <th class="owner-only">NCC</th>
+                  <th class="owner-only">Nguồn tiền</th>
                   <th>Ghi chú</th>
                   <th class="no-print">Thao tác</th>
                 </tr>
@@ -773,6 +778,11 @@
         <span>Lưu ý kế toán: Không nhập lại tiền mua các món đã đưa vào <strong>Kho nguyên liệu &amp; Trộn</strong> vào mục <strong>Chi phí khác</strong> bên dưới để tránh cộng trùng (giá nguyên liệu đã tự động đi vào <strong>Chi phí cám đã ăn</strong> qua từng mẻ trộn).</span>
       </div>
 
+      <div class="subtabs no-print" style="margin-top:10px">
+        <button class="subtab active" data-fin-sub="transactions">🧾 Bán &amp; Chi</button>
+        <button class="subtab" data-fin-sub="report">📊 Báo cáo</button>
+      </div>
+      <div id="finance-transactions">
       <div class="card">
         <div class="card-header">
           <h2 class="card-title" id="seFormTitle">Ghi nhận Bán hàng &amp; Chi phí khác</h2>
@@ -814,6 +824,10 @@
                 <option value="lần">lần / gói</option>
               </select>
             </div>
+            <div class="field">
+              <label for="sePaidBy">Nguồn tiền / Người thu hộ</label>
+              <select id="sePaidBy"><option value="fund">Quỹ chung trại</option></select>
+            </div>
             <div class="field span-2">
               <label for="seNote">Ghi chú</label>
               <input type="text" id="seNote" placeholder="Khách mua, hình thức thanh toán..." />
@@ -837,6 +851,7 @@
                 <th>Hạng mục</th>
                 <th class="num">Số lượng</th>
                 <th class="num">Số tiền</th>
+                <th>Nguồn tiền / Thu hộ</th>
                 <th>Ghi chú</th>
                 <th class="no-print">Thao tác</th>
               </tr>
@@ -845,64 +860,103 @@
           </table>
         </div>
       </div>
+      </div>
+      <div id="finance-report" class="hidden">
+        <div class="card">
+          <div class="card-header"><div><h2 class="card-title">Báo cáo sản xuất – kinh doanh</h2><p class="card-sub">Tổng hợp trứng, cám, hao hụt đàn, doanh thu, chi phí, khấu hao và lãi/lỗ theo tháng hoặc năm.</p></div>
+          <div class="btn-row no-print" style="margin-top:0"><button class="btn btn-outline btn-sm" id="exportReportBtn">Xuất Excel (.xlsx)</button><button class="btn btn-outline btn-sm" id="printReportBtn">In A4</button></div></div>
+          <div class="form-grid cols-3 no-print">
+            <div class="field"><label for="reportPeriod">Kiểu báo cáo</label><select id="reportPeriod"><option value="month">Theo tháng</option><option value="year">Theo năm</option></select></div>
+            <div class="field"><label for="reportMonth">Tháng / năm</label><input type="month" id="reportMonth"></div>
+          </div>
+          <div class="grid-4" id="reportKpis"></div>
+          <div class="table-wrap"><table><thead><tr><th>Chỉ tiêu</th><th class="num">Giá trị</th><th>Diễn giải</th></tr></thead><tbody id="reportTable"></tbody></table></div>
+        </div>
+        <div class="card">
+          <h3 class="card-title">Ghi nhận khấu hao tài sản</h3>
+          <p class="card-sub">Nhập khấu hao tháng của chuồng trại, máy móc, thiết bị; số liệu được tính vào lãi/lỗ báo cáo và kỳ chia lợi nhuận.</p>
+          <form id="depreciationForm" class="no-print" style="margin-top:10px"><div class="form-grid cols-3">
+            <div class="field"><label for="depDate">Ngày ghi nhận</label><input id="depDate" type="date" required></div>
+            <div class="field"><label for="depAsset">Tài sản / hạng mục</label><input id="depAsset" placeholder="Chuồng, máy nghiền, máy ép..." required></div>
+            <div class="field"><label for="depAmount">Khấu hao (đ)</label><input id="depAmount" type="number" min="0" step="1000" required></div>
+          </div><div class="btn-row"><button class="btn btn-primary" type="submit">Lưu khấu hao</button></div></form>
+          <div class="table-wrap"><table><thead><tr><th>Ngày</th><th>Tài sản</th><th class="num">Số tiền</th><th class="no-print">Thao tác</th></tr></thead><tbody id="depreciationTable"></tbody></table></div>
+        </div>
+      </div>
     </section>
 
-    <!-- ==================== TAB: REPORTS (OWNER ONLY) ==================== -->
-    <section id="tab-reports" class="tab-panel hidden owner-only">
-      <div class="card">
-        <div class="card-header">
-          <div>
-            <h2 class="card-title">📊 Báo cáo hoạt động trại gà</h2>
-            <p class="card-sub">Tổng hợp tự động từ nhật ký, nhập nguyên liệu, mẻ trộn và giao dịch đã lưu.</p>
-          </div>
-          <div class="btn-row no-print" style="margin-top:0">
-            <button class="btn btn-outline btn-sm" id="reportCsvBtn">Xuất báo cáo CSV</button>
-            <button class="btn btn-primary btn-sm" id="reportPrintBtn">In báo cáo</button>
-          </div>
-        </div>
-        <div class="form-grid cols-3 no-print">
-          <div class="field">
-            <label for="reportPeriod">Kiểu báo cáo</label>
-            <select id="reportPeriod"><option value="month">Theo tháng</option><option value="year">Theo năm</option></select>
-          </div>
-          <div class="field" id="reportMonthWrap">
-            <label for="reportMonth">Chọn tháng</label>
-            <input type="month" id="reportMonth" />
-          </div>
-          <div class="field hidden" id="reportYearWrap">
-            <label for="reportYear">Chọn năm</label>
-            <input type="number" id="reportYear" min="2000" max="2100" step="1" />
-          </div>
-        </div>
+
+    <!-- ==================== TAB: CAPITAL & SHAREHOLDERS ====================
+    <section id="tab-capital" class="tab-panel hidden owner-only">
+      <div class="alert amber">
+        <span>Module quản lý vốn nội bộ. Tỷ lệ cổ phần và số tiền chia được lưu theo từng kỳ chốt; đây là sổ theo dõi nội bộ, không thay thế thỏa thuận góp vốn hoặc chứng từ kế toán.</span>
       </div>
       <div class="grid-4">
-        <div class="kpi"><div class="kpi-label">Tổng thu</div><div class="kpi-val" id="rpRevenue">0 đ</div><div class="kpi-sub">Bán trứng, gà, phân và thu khác</div></div>
-        <div class="kpi red"><div class="kpi-label">Tổng chi vận hành</div><div class="kpi-val" id="rpExpense">0 đ</div><div class="kpi-sub" id="rpExpenseSub">Cám đã ăn + chi phí khác</div></div>
-        <div class="kpi blue"><div class="kpi-label">Lời / lỗ tạm tính</div><div class="kpi-val" id="rpProfit">0 đ</div><div class="kpi-sub">Tổng thu trừ chi phí vận hành</div></div>
-        <div class="kpi amber"><div class="kpi-label">Trứng đạt</div><div class="kpi-val" id="rpEggs">0 quả</div><div class="kpi-sub" id="rpEggSub">Tỷ lệ đẻ bình quân: 0%</div></div>
+        <div class="kpi"><div class="kpi-label">Tổng vốn góp ròng</div><div class="kpi-val" id="capTotal">0 đ</div><div class="kpi-sub">Góp vốn trừ rút vốn</div></div>
+        <div class="kpi blue"><div class="kpi-label">Tổng cổ đông</div><div class="kpi-val" id="capCount">0</div><div class="kpi-sub">Đang có trong danh sách</div></div>
+        <div class="kpi amber"><div class="kpi-label">Tổng ứng ròng</div><div class="kpi-val" id="capAdvances">0 đ</div><div class="kpi-sub">Trại còn phải hoàn ứng</div></div>
+        <div class="kpi teal"><div class="kpi-label">Tổng lợi nhuận đã chốt</div><div class="kpi-val" id="capDistributed">0 đ</div><div class="kpi-sub">Lợi nhuận thực chia các kỳ</div></div>
       </div>
-      <div class="grid-3">
-        <div class="kpi kpi-inner"><div class="kpi-label">Cám đã cho ăn</div><div class="kpi-val" id="rpFeed">0 kg</div><div class="kpi-sub" id="rpFeedCost">Giá vốn: 0 đ</div></div>
-        <div class="kpi kpi-inner teal"><div class="kpi-label">Nguyên liệu đưa vào trộn</div><div class="kpi-val" id="rpIngredient">0 kg</div><div class="kpi-sub" id="rpMixBatches">0 mẻ trộn</div></div>
-        <div class="kpi kpi-inner purple"><div class="kpi-label">Trứng dập / vỏ mềm</div><div class="kpi-val" id="rpCracked">0 quả</div><div class="kpi-sub" id="rpCrackedRate">Tỷ lệ: 0%</div></div>
-      </div>
+
       <div class="card">
-        <h3 class="card-title">Chi tiết tài chính</h3>
-        <div class="table-wrap"><table><thead><tr><th>Khoản mục</th><th class="num">Số tiền</th></tr></thead><tbody id="reportFinanceTable"></tbody></table></div>
-        <p class="hint">Lưu ý: Tiền mua nguyên liệu được thống kê riêng, không cộng lần nữa vào chi phí vận hành vì giá nguyên liệu đã tính vào giá vốn cám khi trộn và cho ăn.</p>
+        <div class="card-header"><div><h2 class="card-title">1. Danh sách cổ đông</h2><p class="card-sub">Tỷ lệ cổ phần tự động tính theo vốn ròng thực góp tại ngày chốt; không có ô nhập tỷ lệ thủ công.</p></div></div>
+        <form id="shForm">
+          <div class="form-grid">
+            <div class="field"><label for="shName">Tên cổ đông *</label><input id="shName" required placeholder="VD: Anh A"></div>
+            <div class="field"><label for="shPhone">Điện thoại / STK</label><input id="shPhone" placeholder="Thông tin liên hệ"></div>
+            <div class="field"><label for="shRole">Vai trò</label><select id="shRole"><option>Góp vốn</option><option>Góp vốn + Vận hành</option></select></div>
+            <div class="field span-2"><label for="shNote">Ghi chú</label><input id="shNote"></div>
+          </div>
+          <div class="btn-row"><button class="btn btn-primary" type="submit">+ Thêm cổ đông</button></div>
+        </form>
+        <div class="table-wrap" style="margin-top:12px"><table><thead><tr><th>Cổ đông</th><th>Vai trò</th><th class="num">Vốn góp ròng</th><th class="num">Tỷ lệ hiện tại</th><th>Liên hệ / Ghi chú</th><th class="no-print">Thao tác</th></tr></thead><tbody id="shareholderTable"></tbody></table></div>
+        <div id="sharePctWarning" class="hint" style="margin-top:8px"></div>
       </div>
+
       <div class="card">
-        <h3 class="card-title">Sản lượng và hiệu quả chăn nuôi</h3>
-        <div class="table-wrap"><table><thead><tr><th>Chỉ tiêu</th><th class="num">Kết quả</th></tr></thead><tbody id="reportProductionTable"></tbody></table></div>
+        <h2 class="card-title">2. Sổ góp vốn / rút vốn</h2>
+        <p class="card-sub">Ghi từng đợt; rút vốn làm giảm vốn góp ròng và được phản ánh trong tỷ lệ tự động.</p>
+        <form id="capitalForm" style="margin-top:12px">
+          <div class="form-grid">
+            <div class="field"><label for="clDate">Ngày *</label><input type="date" id="clDate" required></div>
+            <div class="field"><label for="clPerson">Cổ đông *</label><select id="clPerson" required></select></div>
+            <div class="field"><label for="clType">Loại giao dịch</label><select id="clType"><option value="contribute">Góp vốn</option><option value="withdraw">Rút / hoàn vốn gốc</option><option value="repay_advance">Hoàn ứng chi</option><option value="return_collected">Nộp lại tiền thu hộ</option></select></div>
+            <div class="field"><label for="clAmount">Số tiền (đ) *</label><input type="number" id="clAmount" min="1" step="1000" required></div>
+            <div class="field"><label for="clMethod">Hình thức</label><select id="clMethod"><option>Tiền mặt</option><option>Chuyển khoản</option></select></div>
+            <div class="field span-2"><label for="clDesc">Đợt / Hạng mục / Ghi chú</label><input id="clDesc" placeholder="Dựng chuồng, mua gà giống..."></div>
+          </div>
+          <div class="btn-row"><button class="btn btn-primary" type="submit">Lưu giao dịch vốn</button></div>
+        </form>
+        <div class="table-wrap" style="margin-top:12px"><table><thead><tr><th>Ngày</th><th>Cổ đông</th><th>Loại</th><th class="num">Số tiền</th><th>Hình thức</th><th>Ghi chú</th><th class="no-print">Xóa</th></tr></thead><tbody id="capitalLogTable"></tbody></table></div>
       </div>
+
       <div class="card">
-        <h3 class="card-title">Nguyên liệu đã sử dụng để trộn cám</h3>
-        <div class="table-wrap"><table><thead><tr><th>Nguyên liệu / phụ gia</th><th class="num">Số lượng sử dụng</th><th>Đơn vị</th></tr></thead><tbody id="reportIngredientTable"></tbody></table></div>
+        <h2 class="card-title">3. Công nợ nội bộ – ứng tiền / thu hộ</h2>
+        <p class="card-sub">Các phiếu nhập nguyên liệu và giao dịch bán/chi có chọn người ứng hoặc thu hộ sẽ được tổng hợp tại đây. Số dương ở cột ứng: trại còn phải hoàn người đó; số dương ở thu hộ: người đó còn phải nộp lại quỹ.</p>
+        <div class="table-wrap" style="margin-top:10px"><table><thead><tr><th>Cổ đông</th><th class="num">Đã ứng chi</th><th class="num">Đã thu hộ</th><th class="num">Ứng ròng chưa hoàn</th><th class="num">Thu hộ chưa nộp</th></tr></thead><tbody id="internalDebtTable"></tbody></table></div>
       </div>
+
       <div class="card">
-        <h3 class="card-title">Diễn biến theo tháng trong năm</h3>
-        <p class="card-sub">Bảng này hiển thị khi chọn báo cáo theo năm.</p>
-        <div class="table-wrap"><table><thead><tr><th>Tháng</th><th class="num">Tổng thu</th><th class="num">Tổng chi</th><th class="num">Lời / lỗ</th><th class="num">Trứng đạt</th><th class="num">Tỷ lệ đẻ</th></tr></thead><tbody id="reportYearTable"></tbody></table></div>
+        <h2 class="card-title">4. Chốt kỳ &amp; chia lợi nhuận</h2>
+        <p class="card-sub">Lợi nhuận gộp lấy theo công thức hiện có: doanh thu − cám đã ăn − chi phí khác. Chốt kỳ tạo bản chụp tỷ lệ cổ phần, không tự sửa khi thay đổi dữ liệu về sau.</p>
+        <form id="cycleForm" style="margin-top:12px">
+          <div class="form-grid">
+            <div class="field"><label for="cyMonth">Tháng chốt *</label><input type="month" id="cyMonth" required></div>
+            <div class="field"><label for="cyReservePct">Quỹ dự phòng tái đầu tư (%)</label><input type="number" id="cyReservePct" min="0" max="100" step="0.1" value="0"></div>
+            <div class="field"><label for="cyRounding">Làm tròn tiền chia</label><select id="cyRounding"><option value="1000">1.000 đ</option><option value="1">1 đ</option></select></div>
+            <div class="field"><label for="cyLossMode">Nếu kỳ bị lỗ</label><select id="cyLossMode"><option value="carry">Kết chuyển lỗ sang kỳ sau</option><option value="cover">Góp bù lỗ theo % vốn</option></select></div>
+            <div class="field"><label for="cyNote">Ghi chú kỳ</label><input id="cyNote" placeholder="Kỳ tháng..."></div>
+          </div>
+          <div class="btn-row"><button class="btn btn-primary" type="submit">🔒 Chốt kỳ &amp; tính chia</button><button type="button" class="btn btn-outline" id="printCycleBtn">In biên bản</button></div>
+        </form>
+        <div class="table-wrap" style="margin-top:12px"><table><thead><tr><th>Kỳ</th><th class="num">Lãi / lỗ gộp</th><th class="num">Trích quỹ</th><th class="num">Thực chia</th><th>Trạng thái</th><th>Chi tiết</th></tr></thead><tbody id="cycleTable"></tbody></table></div>
+        <div id="cycleDetail" style="margin-top:14px"></div>
+      </div>
+
+      <div class="card">
+        <h2 class="card-title">5. Lũy kế cổ đông &amp; hoàn vốn</h2>
+        <div class="table-wrap" style="margin-top:10px"><table><thead><tr><th>Cổ đông</th><th class="num">Vốn góp ròng</th><th class="num">Ứng chưa hoàn</th><th class="num">Cổ tức đã nhận</th><th class="num">Còn lại chưa thu hồi gốc*</th><th class="num">Hoàn vốn (%)</th></tr></thead><tbody id="shareholderSummary"></tbody></table></div>
+        <p class="hint">* Chỉ số “còn lại chưa thu hồi gốc” là vốn góp ròng trừ cổ tức đã nhận (không đồng nghĩa hoàn trả vốn pháp lý; cổ tức là lợi nhuận, không phải hoàn vốn gốc).</p>
       </div>
     </section>
 
@@ -1031,7 +1085,7 @@
       <button class="m-btn" data-tab="daily"><span class="ico">📋</span><span>Nhật ký</span></button>
       <button class="m-btn" data-tab="feed"><span class="ico">🌽</span><span>NL &amp; Trộn</span></button>
       <button class="m-btn owner-only" data-tab="finance"><span class="ico">₫</span><span>Bán &amp; Chi</span></button>
-      <button class="m-btn owner-only" data-tab="reports"><span class="ico">📊</span><span>Báo cáo</span></button>
+      <button class="m-btn owner-only" data-tab="capital"><span class="ico">🤝</span><span>Vốn</span></button>
       <button class="m-btn owner-only" data-tab="settings"><span class="ico">⚙</span><span>Cài đặt</span></button>
     </div>
   </nav>
@@ -1208,7 +1262,11 @@
         purchases: [],
         mixBatches: [],
         dailyLogs: [],
-        salesExpenses: []
+        salesExpenses: [],
+        shareholders: [],
+        capitalLogs: [],
+        dividendCycles: [],
+        depreciationLogs: []
       };
     }
 
@@ -1217,7 +1275,12 @@
         const raw = localStorage.getItem(STORAGE_KEY);
         if (!raw) return defaultState();
         const parsed = JSON.parse(raw);
-        return { ...defaultState(), ...parsed, coop: { ...defaultState().coop, ...(parsed.coop || {}) } };
+        const base = defaultState();
+        return { ...base, ...parsed, coop: { ...base.coop, ...(parsed.coop || {}) },
+          shareholders: Array.isArray(parsed.shareholders) ? parsed.shareholders : [],
+          capitalLogs: Array.isArray(parsed.capitalLogs) ? parsed.capitalLogs : [],
+          dividendCycles: Array.isArray(parsed.dividendCycles) ? parsed.dividendCycles : [],
+          depreciationLogs: Array.isArray(parsed.depreciationLogs) ? parsed.depreciationLogs : [] };
       } catch { return defaultState(); }
     }
 
@@ -1643,17 +1706,16 @@
       document.querySelectorAll(".owner-only").forEach((el) => el.classList.toggle("hidden", !isOwner));
       document.querySelectorAll(".worker-only").forEach((el) => el.classList.toggle("hidden", isOwner));
       $("roleToggleBtn").textContent = isOwner ? "🛡 Chủ trại" : "👷 Công nhân";
-      if (!isOwner && (activeTab === "finance" || activeTab === "settings")) switchTab("overview");
+      if (!isOwner && (activeTab === "finance" || activeTab === "settings" || activeTab === "capital")) switchTab("overview");
       renderAll();
     }
 
     function switchTab(tab) {
-      if (role === "worker" && (tab === "finance" || tab === "settings")) return;
+      if (role === "worker" && (tab === "finance" || tab === "settings" || tab === "capital")) return;
       activeTab = tab;
       document.querySelectorAll(".tab-panel").forEach((s) => s.classList.toggle("hidden", s.id !== `tab-${tab}`));
       document.querySelectorAll(".navtab, .m-btn").forEach((b) => b.classList.toggle("active", b.dataset.tab === tab));
       if (tab === "overview") renderCharts();
-      if (tab === "reports") renderReports();
     }
 
     function switchSub(sub) {
@@ -1897,13 +1959,14 @@
           <td class="num owner-only ${role === "owner" ? "" : "hidden"}">${priceCell}</td>
           <td class="num owner-only ${role === "owner" ? "" : "hidden"}">${totalCell}</td>
           <td class="owner-only ${role === "owner" ? "" : "hidden"}">${esc(p.supplier)}</td>
+          <td class="owner-only ${role === "owner" ? "" : "hidden"}">${esc(shareholderName(p.paidBy || "fund"))}</td>
           <td>${esc(p.note)}</td>
           <td class="no-print" style="white-space:nowrap">
             ${editable ? `<button class="btn btn-outline btn-sm" onclick="window._editPur('${p.id}')">Sửa</button>` : `<span class="hint">Chỉ xem</span>`}
             ${role === "owner" ? `<button class="btn btn-danger btn-sm" onclick="window._delPur('${p.id}')">Xóa</button>` : ""}
           </td>
         </tr>`;
-      }).join("") || `<tr><td colspan="8" class="empty-msg">Chưa có phiếu nhập nguyên liệu nào.</td></tr>`;
+      }).join("") || `<tr><td colspan="9" class="empty-msg">Chưa có phiếu nhập nguyên liệu nào.</td></tr>`;
 
       const curFSel = $("mFormulaSel").value;
       $("mFormulaSel").innerHTML = state.formulas.map((f) => `<option value="${esc(f.id)}">${esc(f.name)}</option>`).join("") || `<option value="">(Chưa có công thức)</option>`;
@@ -2098,6 +2161,7 @@
           <td>${esc(x.category)}</td>
           <td class="num">${num(x.qty) > 0 ? `${fmtNum(x.qty)} ${esc(x.unit)}` : "—"}</td>
           <td class="num"><strong>${isSale ? "+" : "-"}${fmtVnd(x.amount)}</strong></td>
+          <td>${esc(shareholderName(x.paidBy || "fund"))}</td>
           <td>${esc(x.note)}</td>
           <td class="no-print" style="white-space:nowrap">
             <button class="btn btn-outline btn-sm" onclick="window._editSE('${x.id}')">Sửa</button>
@@ -2107,6 +2171,32 @@
       }).join("") || `<tr><td colspan="7" class="empty-msg">Chưa có giao dịch nào trong tháng này.</td></tr>`;
     }
 
+    function renderReport() {
+      if(role!=="owner" || !$("reportTable")) return;
+      const period=$("reportPeriod").value, selected=$("reportMonth").value||selectedMonth;
+      const year=selected.slice(0,4), months=period==="year"?Array.from({length:12},(_,i)=>`${year}-${String(i+1).padStart(2,"0")}`):[selected];
+      const L=computeLedger();
+      const logs=state.dailyLogs.filter(d=>months.includes(monthStr(d.date)));
+      const sales=state.salesExpenses.filter(x=>months.includes(monthStr(x.date)));
+      const purchases=state.purchases.filter(x=>months.includes(monthStr(x.date)));
+      const eggs=logs.reduce((a,d)=>a+(L.dailyCalc[d.id]?.goodEggs||0),0);
+      const cracked=logs.reduce((a,d)=>a+num(d.eggCracked),0);
+      const feed=logs.reduce((a,d)=>a+num(d.feedKg),0);
+      const dead=logs.reduce((a,d)=>a+num(d.dead),0), culled=logs.reduce((a,d)=>a+num(d.culled),0);
+      const rev=sales.filter(x=>x.type.startsWith("sale_")).reduce((a,x)=>a+num(x.amount),0);
+      const other=sales.filter(x=>x.type==="expense").reduce((a,x)=>a+num(x.amount),0);
+      const feedCost=logs.reduce((a,d)=>a+(L.dailyCalc[d.id]?.dayFeedCost||0),0);
+      const depreciation=(state.depreciationLogs||[]).filter(x=>months.includes(monthStr(x.date))).reduce((a,x)=>a+num(x.amount),0);
+      const profit=rev-other-feedCost-depreciation;
+      const purchaseCash=purchases.reduce((a,x)=>a+(L.purCalc[x.id]?.priced?L.purCalc[x.id].total:0),0);
+      const avgLay=logs.length?logs.reduce((a,d)=>a+(L.dailyCalc[d.id]?.layRatePct||0),0)/logs.length:0;
+      const rows=[["Tổng trứng đạt",fmtNum(eggs)+" quả","Sản lượng trứng đạt trong kỳ"],["Trứng dập / vỏ mềm",fmtNum(cracked)+" quả","Hao hụt chất lượng trứng"],["Tổng cám cho ăn",fmtNum(feed.toFixed(1))+" kg","Theo nhật ký cho ăn"],["Gà chết",fmtNum(dead)+" con","Hao hụt đàn"],["Gà loại",fmtNum(culled)+" con","Gà loại khỏi đàn"],["Tỷ lệ đẻ bình quân",avgLay.toFixed(2).replace(".",",")+"%","Bình quân theo ngày có nhật ký"],["Doanh thu",fmtVnd(rev),"Tất cả khoản bán hàng/thu khác"],["Chi phí cám đã ăn",fmtVnd(feedCost),"Giá vốn cám theo nhật ký"],["Chi phí khác",fmtVnd(other),"Các phiếu chi ngoài cám"],["Tiền mua nguyên liệu",fmtVnd(purchaseCash),"Dòng tiền mua vào, không cộng lần nữa vào lãi/lỗ"],["Khấu hao",fmtVnd(depreciation),"Từ sổ khấu hao tài sản"],["Lãi / lỗ sau khấu hao",fmtVnd(profit),"Doanh thu − cám − chi khác − khấu hao"]];
+      $("reportKpis").innerHTML=[["Trứng đạt",fmtNum(eggs)+" quả"],["Cám đã ăn",fmtNum(feed.toFixed(1))+" kg"],["Hao hụt gà",fmtNum(dead+culled)+" con"],["Lãi / lỗ",fmtVnd(profit)]].map((x,i)=>`<div class="kpi ${i===3?(profit>=0?"":"red"):""}"><div class="kpi-label">${x[0]}</div><div class="kpi-val">${x[1]}</div></div>`).join("");
+      $("reportTable").innerHTML=rows.map(x=>`<tr><td>${x[0]}</td><td class="num">${x[1]}</td><td>${x[2]}</td></tr>`).join("");
+      $("depreciationTable").innerHTML=(state.depreciationLogs||[]).filter(x=>months.includes(monthStr(x.date))).sort((a,b)=>b.date.localeCompare(a.date)).map(x=>`<tr><td>${fmtDate(x.date)}</td><td>${esc(x.asset)}</td><td class="num">${fmtVnd(x.amount)}</td><td class="no-print"><button class="btn btn-danger btn-sm" onclick="window._delDep('${x.id}')">Xóa</button></td></tr>`).join("")||`<tr><td colspan="4" class="empty-msg">Chưa có dữ liệu khấu hao.</td></tr>`;
+      window._reportExportRows=rows;
+    }
+    window._delDep=id=>{if(!confirm("Xóa khoản khấu hao này?"))return;state.depreciationLogs=state.depreciationLogs.filter(x=>x.id!==id);commitState();};
     function renderDataLockStatus() {
       const st = $("dataPassStatus");
       const btn = $("manageDataPassBtn");
@@ -2139,94 +2229,210 @@
       updateStatusUI();
     }
 
-    // ==================== PERIOD REPORTS ====================
-    function reportMatches(date, period, key) {
-      return period === "year" ? String(date || "").slice(0, 4) === key : monthStr(date) === key;
+
+    // ==================== CAPITAL / SHAREHOLDER MODULE ====================
+    function shareholderName(id) {
+      if (id === "fund" || !id) return "Quỹ chung trại";
+      return state.shareholders.find(x => x.id === id)?.name || "Cổ đông đã xóa";
     }
-    function buildPeriodReport(period, key, L) {
-      const logs = state.dailyLogs.filter(x => reportMatches(x.date, period, key));
-      const transactions = state.salesExpenses.filter(x => reportMatches(x.date, period, key));
-      const purchases = state.purchases.filter(x => reportMatches(x.date, period, key));
-      const batches = state.mixBatches.filter(x => reportMatches(x.date, period, key));
-      const revenue = transactions.filter(x => String(x.type).startsWith("sale_")).reduce((a,x)=>a+num(x.amount),0);
-      const otherExpense = transactions.filter(x=>x.type==="expense").reduce((a,x)=>a+num(x.amount),0);
-      const feedKg = logs.reduce((a,x)=>a+num(x.feedKg),0);
-      const feedCost = logs.reduce((a,x)=>a+(L.dailyCalc[x.id]?.dayFeedCost||0),0);
-      const eggs = logs.reduce((a,x)=>a+(L.dailyCalc[x.id]?.goodEggs||0),0);
-      const cracked = logs.reduce((a,x)=>a+num(x.eggCracked),0);
-      const allEggs = logs.reduce((a,x)=>a+(L.dailyCalc[x.id]?.totalEggs||0),0);
-      const layRate = logs.length ? logs.reduce((a,x)=>a+(L.dailyCalc[x.id]?.layRatePct||0),0)/logs.length : 0;
-      const mortality = logs.reduce((a,x)=>a+num(x.dead)+num(x.culled),0);
-      const mixedOutput = batches.reduce((a,x)=>a+(num(x.actualOutputKg)>0?num(x.actualOutputKg):(x.items||[]).reduce((z,it)=>z+num(it.qtyKg),0)),0);
-      const ingredientUse = {};
-      batches.forEach(b=>(b.items||[]).forEach(it=>{
-        const ing=state.ingredients.find(x=>x.id===it.ingredientId);
-        const name=ing?.name||"Nguyên liệu đã xóa";
-        const unit=ing?.unit||"kg";
-        const k=name+"||"+unit;
-        ingredientUse[k]=(ingredientUse[k]||0)+num(it.qtyKg);
-      }));
-      const cashPurchase=purchases.reduce((a,x)=>a+(L.purCalc[x.id]?.priced?(L.purCalc[x.id]?.total||0):0),0);
-      return {logs,transactions,purchases,batches,revenue,otherExpense,feedKg,feedCost,eggs,cracked,allEggs,layRate,mortality,mixedOutput,ingredientUse,cashPurchase,totalExpense:feedCost+otherExpense,profit:revenue-feedCost-otherExpense};
+    function capitalBalances(asOf = "9999-12-31") {
+      const out = {};
+      state.shareholders.forEach(x => out[x.id] = 0);
+      state.capitalLogs.forEach(x => {
+        if (x.date > asOf) return;
+        if (!(x.personId in out)) out[x.personId] = 0;
+        if (x.type === "contribute") out[x.personId] += num(x.amount);
+        if (x.type === "withdraw") out[x.personId] -= num(x.amount);
+      });
+      return out;
     }
-    function renderReports() {
-      if (role !== "owner") return;
-      const period=$("reportPeriod").value;
-      const key=period==="year"?String($("reportYear").value||new Date().getFullYear()):($("reportMonth").value||selectedMonth);
-      $("reportMonthWrap").classList.toggle("hidden",period!=="month");
-      $("reportYearWrap").classList.toggle("hidden",period!=="year");
-      const L=computeLedger(), r=buildPeriodReport(period,key,L);
-      $("rpRevenue").textContent=fmtVnd(r.revenue);
-      $("rpExpense").textContent=fmtVnd(r.totalExpense);
-      $("rpProfit").textContent=fmtVnd(r.profit);
-      $("rpProfit").style.color=r.profit>=0?"var(--green-800)":"var(--red)";
-      $("rpEggs").textContent=fmtNum(r.eggs)+" quả";
-      $("rpEggSub").textContent=`Tỷ lệ đẻ bình quân: ${fmtNum(r.layRate,1)}%`;
-      $("rpFeed").textContent=fmtNum(r.feedKg,1)+" kg";
-      $("rpFeedCost").textContent="Giá vốn: "+fmtVnd(r.feedCost);
-      $("rpIngredient").textContent=fmtNum(Object.entries(r.ingredientUse).reduce((a,[k,v])=>a+(k.endsWith("||kg")?v:0),0),1)+" kg";
-      $("rpMixBatches").textContent=`${fmtNum(r.batches.length)} mẻ trộn · thành phẩm ${fmtNum(r.mixedOutput,1)} kg`;
-      $("rpCracked").textContent=fmtNum(r.cracked)+" quả";
-      $("rpCrackedRate").textContent=`Tỷ lệ: ${fmtNum(r.allEggs?100*r.cracked/r.allEggs:0,2)}%`;
-      $("rpExpenseSub").textContent=`Cám ${fmtVnd(r.feedCost)} + chi khác ${fmtVnd(r.otherExpense)}`;
-      $("reportFinanceTable").innerHTML=[
-        ["Doanh thu bán trứng/gà/phân/khác",r.revenue],
-        ["Chi phí cám đã ăn (giá vốn)",r.feedCost],
-        ["Chi phí khác",r.otherExpense],
-        ["Tổng chi vận hành",r.totalExpense],
-        ["Lời / lỗ tạm tính",r.profit],
-        ["Tiền mua nguyên liệu có đơn giá (tham khảo dòng tiền)",r.cashPurchase]
-      ].map(x=>`<tr><td>${x[0]}</td><td class="num">${fmtVnd(x[1])}</td></tr>`).join("");
-      $("reportProductionTable").innerHTML=[
-        ["Số ngày có nhật ký",fmtNum(r.logs.length)+" ngày"],
-        ["Trứng đạt",fmtNum(r.eggs)+" quả"],
-        ["Trứng dập / vỏ mềm",fmtNum(r.cracked)+" quả"],
-        ["Tỷ lệ đẻ bình quân",fmtNum(r.layRate,2)+"%"],
-        ["Tổng cám cho ăn",fmtNum(r.feedKg,1)+" kg"],
-        ["Gà chết và gà loại",fmtNum(r.mortality)+" con"],
-        ["Số mẻ trộn",fmtNum(r.batches.length)+" mẻ"],
-        ["Cám trộn thành phẩm",fmtNum(r.mixedOutput,1)+" kg"]
-      ].map(x=>`<tr><td>${x[0]}</td><td class="num">${x[1]}</td></tr>`).join("");
-      const ingRows=Object.entries(r.ingredientUse).sort((a,b)=>a[0].localeCompare(b[0],"vi"));
-      $("reportIngredientTable").innerHTML=ingRows.length?ingRows.map(([k,v])=>{const [name,unit]=k.split("||");return `<tr><td>${esc(name)}</td><td class="num">${fmtNum(v,2)}</td><td>${esc(unit)}</td></tr>`}).join(""):`<tr><td colspan="3" class="empty-msg">Chưa có mẻ trộn trong kỳ này.</td></tr>`;
-      const yearRows=[];
-      if(period==="year"){
-        for(let m=1;m<=12;m++){
-          const mk=key+"-"+String(m).padStart(2,"0"), q=buildPeriodReport("month",mk,L);
-          yearRows.push(`<tr><td>${String(m).padStart(2,"0")}/${key}</td><td class="num">${fmtVnd(q.revenue)}</td><td class="num">${fmtVnd(q.totalExpense)}</td><td class="num">${fmtVnd(q.profit)}</td><td class="num">${fmtNum(q.eggs)}</td><td class="num">${fmtNum(q.layRate,1)}%</td></tr>`);
+    function sharePercentages(asOf = "9999-12-31") {
+      const bal = capitalBalances(asOf);
+      const total = Object.values(bal).reduce((a,b)=>a+Math.max(0,b),0);
+      const result = {};
+      state.shareholders.forEach(x => result[x.id] = total > 0 ? Math.max(0,bal[x.id]||0)/total*100 : 0);
+      return result;
+    }
+    function internalDebts() {
+      const rows = {};
+      state.shareholders.forEach(x => rows[x.id] = {advance:0,collected:0});
+      state.purchases.forEach(p => {
+        if (p.paidBy && p.paidBy !== "fund" && rows[p.paidBy]) {
+          const price = num(p.unitPrice) * num(p.qtyKg);
+          rows[p.paidBy].advance += price;
         }
+      });
+      state.salesExpenses.forEach(x => {
+        if (x.paidBy && x.paidBy !== "fund" && rows[x.paidBy]) {
+          if (x.type.startsWith("sale_")) rows[x.paidBy].collected += num(x.amount);
+          else rows[x.paidBy].advance += num(x.amount);
+        }
+      });
+      state.capitalLogs.forEach(x => {
+        if (!rows[x.personId]) return;
+        if (x.type === "repay_advance") rows[x.personId].advance -= num(x.amount);
+        if (x.type === "return_collected") rows[x.personId].collected -= num(x.amount);
+      });
+      Object.values(rows).forEach(x => { x.advance=Math.max(0,x.advance); x.collected=Math.max(0,x.collected); });
+      return rows;
+    }
+    function monthProfit(month, L) {
+      const tx = state.salesExpenses.filter(x => monthStr(x.date) === month);
+      const rev = tx.filter(x => x.type.startsWith("sale_")).reduce((a,x)=>a+num(x.amount),0);
+      const exp = tx.filter(x => x.type === "expense").reduce((a,x)=>a+num(x.amount),0);
+      const feed = state.dailyLogs.filter(x=>monthStr(x.date)===month).reduce((a,x)=>a+(L.dailyCalc[x.id]?.dayFeedCost||0),0);
+      const depreciation = (state.depreciationLogs||[]).filter(x=>monthStr(x.date)===month).reduce((a,x)=>a+num(x.amount),0);
+      return {rev, exp, feed, depreciation, profit:rev-exp-feed-depreciation};
+    }
+    function renderCapital() {
+      if (role !== "owner" || !$("shareholderTable")) return;
+      const balances = capitalBalances(), pct = sharePercentages(), debts = internalDebts();
+      const total = Object.values(balances).reduce((a,b)=>a+b,0);
+      const pctTotal = Object.values(pct).reduce((a,b)=>a+b,0);
+      $("capTotal").textContent = fmtVnd(total);
+      $("capCount").textContent = state.shareholders.length;
+      $("capAdvances").textContent = fmtVnd(Object.values(debts).reduce((a,x)=>a+Math.max(0,x.advance),0));
+      $("capDistributed").textContent = fmtVnd(state.dividendCycles.reduce((a,c)=>a+Math.max(0,num(c.distributable)),0));
+      $("sharePctWarning").textContent = state.shareholders.length
+        ? (Math.abs(pctTotal-100)>0.01 ? `⚠ Tổng tỷ lệ đang là ${pctTotal.toFixed(2)}%, cần kiểm tra để đạt 100%.` : `✓ Tổng tỷ lệ cổ phần: ${pctTotal.toFixed(2)}%.`)
+        : "Chưa có cổ đông. Hãy thêm danh sách trước khi ghi góp vốn.";
+      $("shareholderTable").innerHTML = state.shareholders.map(x=>`<tr>
+        <td><strong>${esc(x.name)}</strong></td><td>${esc(x.role||"Góp vốn")}</td>
+        <td class="num">${fmtVnd(balances[x.id]||0)}</td><td class="num">${(pct[x.id]||0).toFixed(2).replace(".",",")}%</td>
+        <td>${esc(x.phone||"")} ${x.note? " · "+esc(x.note):""}</td>
+        <td class="no-print"><button class="btn btn-danger btn-sm" onclick="window._delShareholder('${x.id}')">Xóa</button></td></tr>`).join("") || `<tr><td colspan="6" class="empty-msg">Chưa có cổ đông.</td></tr>`;
+      const opts = state.shareholders.map(x=>`<option value="${x.id}">${esc(x.name)}</option>`).join("");
+      ["clPerson"].forEach(id=>{const el=$(id), old=el.value; el.innerHTML=opts; if(state.shareholders.some(x=>x.id===old))el.value=old;});
+      ["pPaidBy","sePaidBy"].forEach(id=>{
+        const el=$(id); if(!el)return; const old=el.value;
+        el.innerHTML=`<option value="fund">Quỹ chung trại</option>`+opts;
+        if([...el.options].some(o=>o.value===old))el.value=old;
+      });
+      $("capitalLogTable").innerHTML = [...state.capitalLogs].sort((a,b)=>b.date.localeCompare(a.date)).map(x=>`<tr>
+        <td>${fmtDate(x.date)}</td><td>${esc(shareholderName(x.personId))}</td>
+        <td><span class="badge ${x.type==="contribute"?"ok":"warn"}">${({contribute:"Góp vốn",withdraw:"Rút / hoàn vốn",repay_advance:"Hoàn ứng chi",return_collected:"Nộp lại thu hộ"})[x.type]||x.type}</span></td>
+        <td class="num">${fmtVnd(x.amount)}</td><td>${esc(x.method||"")}</td><td>${esc(x.desc||"")}</td>
+        <td class="no-print"><button class="btn btn-danger btn-sm" onclick="window._delCapitalLog('${x.id}')">Xóa</button></td></tr>`).join("") || `<tr><td colspan="7" class="empty-msg">Chưa có giao dịch vốn.</td></tr>`;
+      $("internalDebtTable").innerHTML = state.shareholders.map(x=>`<tr><td>${esc(x.name)}</td>
+        <td class="num">${fmtVnd(debts[x.id]?.advance||0)}</td><td class="num">${fmtVnd(debts[x.id]?.collected||0)}</td>
+        <td class="num">${fmtVnd(debts[x.id]?.advance||0)}</td><td class="num">${fmtVnd(debts[x.id]?.collected||0)}</td></tr>`).join("") || `<tr><td colspan="5" class="empty-msg">Chưa có dữ liệu.</td></tr>`;
+      $("shareholderSummary").innerHTML = state.shareholders.map(x=>{
+        const divPaid=state.dividendCycles.reduce((a,c)=>a+(c.shares||[]).filter(z=>z.personId===x.id).reduce((b,z)=>b+num(z.paid),0),0);
+        const principal=Math.max(0,balances[x.id]||0);
+        const advance=debts[x.id]?.advance||0;
+        return `<tr><td>${esc(x.name)}</td><td class="num">${fmtVnd(principal)}</td><td class="num">${fmtVnd(advance)}</td><td class="num">${fmtVnd(divPaid)}</td><td class="num">${fmtVnd(Math.max(0,principal-divPaid))}</td><td class="num">${principal>0?Math.min(100,divPaid/principal*100).toFixed(1):"0.0"}%</td></tr>`;
+      }).join("") || `<tr><td colspan="6" class="empty-msg">Chưa có cổ đông.</td></tr>`;
+      $("cycleTable").innerHTML = [...state.dividendCycles].sort((a,b)=>b.month.localeCompare(a.month)).map(c=>{
+        const lossCycle=num(c.lossCarryOut)>0 || (c.profit<0 && c.lossMode);
+        const settled=!lossCycle && c.shares.every(z=>num(z.paid)>=num(z.amount));
+        return `<tr><td><strong>${esc(c.month)}</strong></td><td class="num">${fmtVnd(c.profit)}</td><td class="num">${fmtVnd(c.reserve)}</td>
+        <td class="num">${fmtVnd(c.distributable)}</td><td><span class="badge ${settled?"ok":"warn"}">${lossCycle?"Đã ghi nhận lỗ":settled?"Đã tất toán":"Chưa tất toán"}</span></td>
+        <td><button class="btn btn-outline btn-sm" onclick="window._viewCycle('${c.id}')">Xem / chi trả</button></td></tr>`;
+      }).join("") || `<tr><td colspan="6" class="empty-msg">Chưa chốt kỳ nào.</td></tr>`;
+    }
+    window._delShareholder = id => {
+      if(role!=="owner" || !confirm("Xóa cổ đông khỏi danh sách? Lịch sử góp vốn vẫn giữ nguyên."))return;
+      state.shareholders=state.shareholders.filter(x=>x.id!==id); commitState();
+    };
+    window._delCapitalLog = id => {
+      if(role!=="owner" || !confirm("Xóa giao dịch vốn này?"))return;
+      state.capitalLogs=state.capitalLogs.filter(x=>x.id!==id); commitState();
+    };
+    window._viewCycle = id => {
+      const c=state.dividendCycles.find(x=>x.id===id); if(!c)return;
+      const lossMode=!!(c.lossMode && (num(c.lossCarryOut)>0 || c.profit<0));
+      $("cycleDetail").innerHTML=`<h3 class="card-title">Chi tiết kỳ ${esc(c.month)}</h3>
+        <p class="card-sub">Lãi/lỗ ${fmtVnd(c.profit)} · Lỗ chuyển kỳ sau ${fmtVnd(c.lossCarryOut||0)} · Trích quỹ ${fmtVnd(c.reserve)} · Thực chia ${fmtVnd(c.distributable)}</p>
+        <div class="table-wrap"><table><thead><tr><th>Cổ đông</th><th class="num">Tỷ lệ snapshot</th><th class="num">Vốn snapshot</th><th class="num">${lossMode?"Cần góp bù lỗ":"Cổ tức"}</th><th class="num">Đã chi</th><th class="num">Còn lại</th><th>${lossMode?"":"Chi trả"}</th></tr></thead><tbody>
+        ${c.shares.map(z=>{const amount=lossMode?num(z.lossContribution):num(z.amount);return `<tr><td>${esc(z.name)}</td><td class="num">${num(z.pct).toFixed(2).replace(".",",")}%</td><td class="num">${fmtVnd(z.capital||0)}</td><td class="num">${fmtVnd(amount)}</td><td class="num">${fmtVnd(z.paid||0)}</td><td class="num">${fmtVnd(Math.max(0,amount-num(z.paid)))}</td><td>${lossMode?"—":`<button class="btn btn-outline btn-sm" onclick="window._payCycle('${c.id}','${z.personId}')">Ghi nhận chi trả</button>`}</td></tr>`}).join("")}</tbody></table></div>
+        <p class="hint">${esc(c.note||"")}</p>`;
+    };
+    window._payCycle = (cycleId, personId) => {
+      const c=state.dividendCycles.find(x=>x.id===cycleId), z=c?.shares.find(x=>x.personId===personId); if(!z)return;
+      const remain=Math.max(0,num(z.amount)-num(z.paid)); if(!remain){toast("Khoản này đã tất toán.");return;}
+      const raw=prompt(`Nhập số tiền đã chi cho ${z.name} (còn ${remain} đ):`,String(remain));
+      if(raw===null)return; const amount=Number(raw);
+      if(!Number.isFinite(amount)||amount<=0||amount>remain){toast("Số tiền không hợp lệ.");return;}
+      z.paid=num(z.paid)+amount; z.payments=z.payments||[]; z.payments.push({date:todayStr(),amount});
+      commitState(); window._viewCycle(cycleId);
+    };
+
+    $("shForm").addEventListener("submit",e=>{
+      e.preventDefault(); if(role!=="owner")return;
+      const name=$("shName").value.trim(); if(!name)return;
+      state.shareholders.push({id:uid("sh"),name,phone:$("shPhone").value.trim(),role:$("shRole").value,mode:"auto",note:$("shNote").value.trim()});
+      $("shForm").reset(); commitState(); toast("Đã thêm cổ đông.");
+    });
+    $("capitalForm").addEventListener("submit",e=>{
+      e.preventDefault(); if(role!=="owner")return;
+      if(!state.shareholders.length){toast("Hãy thêm cổ đông trước.");return;}
+      const type=$("clType").value, amount=num($("clAmount").value), personId=$("clPerson").value;
+      const bal=capitalBalances()[personId]||0, debt=internalDebts()[personId]||{advance:0,collected:0};
+      if(type==="withdraw" && amount>bal){toast("Số tiền rút vượt vốn góp ròng.");return;}
+      if(type==="repay_advance" && amount>debt.advance){toast("Số hoàn ứng vượt số đang ứng.");return;}
+      if(type==="return_collected" && amount>debt.collected){toast("Số nộp lại vượt số tiền đang thu hộ.");return;}
+      state.capitalLogs.push({id:uid("cl"),date:$("clDate").value,personId,type,amount,method:$("clMethod").value,desc:$("clDesc").value.trim()});
+      $("capitalForm").reset(); $("clDate").value=todayStr(); commitState(); toast("Đã lưu giao dịch vốn.");
+    });
+    $("cycleForm").addEventListener("submit",e=>{
+      e.preventDefault(); if(role!=="owner")return;
+      const month=$("cyMonth").value; if(!month)return;
+      if(state.dividendCycles.some(x=>x.month===month)){toast("Tháng này đã chốt. Không tạo trùng kỳ.");return;}
+      if(!state.shareholders.length){toast("Cần có danh sách cổ đông trước khi chốt.");return;}
+      const L=computeLedger(), fin=monthProfit(month,L);
+      const asOf = month + "-31";
+      const balances = capitalBalances(asOf);
+      const totalCapital = Object.values(balances).reduce((a,b)=>a+Math.max(0,b),0);
+      if(totalCapital<=0){toast("Tổng vốn ròng bằng 0 đ. Hãy nhập vốn góp trước khi chốt kỳ.");return;}
+      const pct=sharePercentages(asOf);
+      const lossCarry = state.dividendCycles.filter(c=>c.month<month).sort((a,b)=>b.month.localeCompare(a.month))[0]?.lossCarryOut || 0;
+      const adjustedProfit = fin.profit - lossCarry;
+      const lossMode=$("cyLossMode").value;
+      const rounding=Math.max(1,num($("cyRounding").value)||1000);
+      if(adjustedProfit<0 && lossMode==="cover"){
+        const loss=Math.abs(adjustedProfit);
+        const shares=state.shareholders.map(x=>({personId:x.id,name:x.name,pct:pct[x.id]||0,capital:Math.max(0,balances[x.id]||0),amount:0,paid:0,lossContribution:Math.round(loss*(pct[x.id]||0)/100)}));
+        const allocated=shares.reduce((a,x)=>a+x.lossContribution,0);
+        if(shares.length) shares.sort((a,b)=>b.pct-a.pct)[0].lossContribution+=loss-allocated;
+        state.dividendCycles.push({id:uid("cy"),month,profit:fin.profit,carriedLossIn:lossCarry,lossCarryOut:0,lossMode,revenue:fin.rev,feedCost:fin.feed,otherExpense:fin.exp,depreciation:fin.depreciation||0,reserve:0,distributable:0,shares,note:$("cyNote").value.trim(),createdAt:Date.now()});
+        commitState(); toast("Đã chốt lỗ và tính khoản góp bù theo tỷ lệ vốn."); window._viewCycle(state.dividendCycles[state.dividendCycles.length-1].id); return;
       }
-      $("reportYearTable").innerHTML=yearRows.join("")||`<tr><td colspan="6" class="empty-msg">Chọn báo cáo theo năm để xem bảng 12 tháng.</td></tr>`;
-    }
-    function exportPeriodReport() {
-      if(role!=="owner") return;
-      const period=$("reportPeriod").value, key=period==="year"?String($("reportYear").value):$("reportMonth").value;
-      const r=buildPeriodReport(period,key,computeLedger());
-      const rows=[["BÁO CÁO TRẠI GÀ",period==="year"?"Năm "+key:"Tháng "+key],["Tổng thu",r.revenue],["Tổng chi vận hành",r.totalExpense],["Lời lỗ tạm tính",r.profit],["Trứng đạt (quả)",r.eggs],["Tỷ lệ đẻ bình quân (%)",r.layRate],["Cám cho ăn (kg)",r.feedKg],["Chi phí cám (đ)",r.feedCost],["Chi phí khác (đ)",r.otherExpense],["Trứng dập (quả)",r.cracked],["Số mẻ trộn",r.batches.length],["Tiền mua nguyên liệu có giá (đ)",r.cashPurchase],[],["Nguyên liệu sử dụng","Số lượng","Đơn vị"]];
-      Object.entries(r.ingredientUse).forEach(([k,v])=>{const [n,u]=k.split("||");rows.push([n,v,u])});
-      const csv="\uFEFF"+rows.map(row=>row.map(v=>`"${String(v??"").replace(/"/g,'""')}"`).join(",")).join("\r\n");
-      const a=document.createElement("a");a.href=URL.createObjectURL(new Blob([csv],{type:"text/csv;charset=utf-8;"}));a.download=`bao_cao_trai_ga_${period}_${key}.csv`;a.click();URL.revokeObjectURL(a.href);
-    }
+      if(adjustedProfit<0){
+        state.dividendCycles.push({id:uid("cy"),month,profit:fin.profit,carriedLossIn:lossCarry,lossCarryOut:Math.abs(adjustedProfit),lossMode:"carry",revenue:fin.rev,feedCost:fin.feed,otherExpense:fin.exp,depreciation:fin.depreciation||0,reserve:0,distributable:0,shares:state.shareholders.map(x=>({personId:x.id,name:x.name,pct:pct[x.id]||0,capital:Math.max(0,balances[x.id]||0),amount:0,paid:0})),note:$("cyNote").value.trim(),createdAt:Date.now()});
+        commitState(); toast("Đã chốt lỗ và kết chuyển sang kỳ sau."); window._viewCycle(state.dividendCycles[state.dividendCycles.length-1].id); return;
+      }
+      const reserve=Math.min(adjustedProfit,adjustedProfit*num($("cyReservePct").value)/100);
+      const distributable=Math.max(0,adjustedProfit-reserve);
+      const ids=[...state.shareholders].sort((a,b)=>(pct[b.id]||0)-(pct[a.id]||0));
+      const shares=ids.map(x=>({personId:x.id,name:x.name,pct:pct[x.id]||0,capital:Math.max(0,balances[x.id]||0),amount:Math.round((distributable*(pct[x.id]||0)/100)/rounding)*rounding,paid:0}));
+      const sum=shares.reduce((a,x)=>a+x.amount,0);
+      if(shares.length)shares[0].amount+=distributable-sum;
+      state.dividendCycles.push({id:uid("cy"),month,profit:fin.profit,carriedLossIn:lossCarry,lossCarryOut:0,lossMode,revenue:fin.rev,feedCost:fin.feed,otherExpense:fin.exp,depreciation:fin.depreciation||0,reserve,distributable,shares,note:$("cyNote").value.trim(),createdAt:Date.now()});
+      commitState(); toast("Đã chốt kỳ và lưu snapshot cổ phần."); window._viewCycle(state.dividendCycles[state.dividendCycles.length-1].id);
+    });
+    $("printCycleBtn").addEventListener("click",()=>window.print());
+    $("reportMonth").value=selectedMonth; $("depDate").value=todayStr();
+    document.querySelectorAll("[data-fin-sub]").forEach(btn=>btn.addEventListener("click",()=>{
+      const report=btn.dataset.finSub==="report";
+      $("finance-transactions").classList.toggle("hidden",report);
+      $("finance-report").classList.toggle("hidden",!report);
+      document.querySelectorAll("[data-fin-sub]").forEach(b=>b.classList.toggle("active",b===btn));
+      if(report)renderReport();
+    }));
+    $("reportPeriod").addEventListener("change",renderReport);
+    $("reportMonth").addEventListener("change",renderReport);
+    $("depreciationForm").addEventListener("submit",e=>{
+      e.preventDefault();state.depreciationLogs=state.depreciationLogs||[];
+      state.depreciationLogs.push({id:uid("dep"),date:$("depDate").value,asset:$("depAsset").value.trim(),amount:num($("depAmount").value)});
+      $("depreciationForm").reset();$("depDate").value=todayStr();commitState();toast("Đã lưu khấu hao.");
+    });
+    $("exportReportBtn").addEventListener("click",()=>{
+      if(!window.XLSX){toast("Không tải được thư viện Excel. Hãy kiểm tra Internet.");return;}
+      const ws=XLSX.utils.aoa_to_sheet([["Chỉ tiêu","Giá trị","Diễn giải"],...window._reportExportRows]);
+      const wb=XLSX.utils.book_new();XLSX.utils.book_append_sheet(wb,ws,"Bao cao");
+      XLSX.writeFile(wb,`bao_cao_trai_ga_${$("reportMonth").value||selectedMonth}.xlsx`);
+    });
+    $("printReportBtn").addEventListener("click",()=>window.print());
 
     function renderAll() {
       const L = computeLedger();
@@ -2235,7 +2441,8 @@
       renderDaily(L);
       renderFeed(L);
       renderFinance(L);
-      renderReports();
+      renderCapital();
+      renderReport();
       renderSettings();
     }
 
@@ -2251,13 +2458,6 @@
     };
 
     $("monthPicker").addEventListener("change", (e) => { if (e.target.value) { selectedMonth = e.target.value; renderAll(); } });
-    $("reportMonth").value=selectedMonth;
-    $("reportYear").value=selectedMonth.slice(0,4);
-    $("reportPeriod").addEventListener("change",renderReports);
-    $("reportMonth").addEventListener("change",renderReports);
-    $("reportYear").addEventListener("change",renderReports);
-    $("reportCsvBtn").addEventListener("click",exportPeriodReport);
-    $("reportPrintBtn").addEventListener("click",()=>window.print());
     $("statusBtn").addEventListener("click", () => { if (role === "owner") switchTab("settings"); });
 
     // Role Toggle & Owner PIN Modal
@@ -2610,6 +2810,7 @@
         unitPrice,
         supplier: role === "owner" ? $("pSupplier").value.trim() : "",
         note: $("pNote").value.trim(),
+        paidBy: role === "owner" ? ($("pPaidBy").value || "fund") : "fund",
         enteredBy: role,
         updatedAt: Date.now()
       };
@@ -2638,6 +2839,7 @@
       $("pEditId").value = p.id; $("pDate").value = p.date; $("pIngId").value = p.ingredientId;
       updatePurchaseUnitLabels();
       $("pQtyKg").value = p.qtyKg; $("pNote").value = p.note || "";
+      if ($("pPaidBy")) $("pPaidBy").value = p.paidBy || "fund";
       if (role === "owner") {
         $("pUnitPrice").value = p.unitPrice ?? "";
         $("pTotalMoney").value = p.unitPrice ? Math.round(p.unitPrice * p.qtyKg) : "";
@@ -2790,6 +2992,8 @@
 
     // Sales & Expenses
     $("seDate").value = todayStr();
+    $("clDate").value = todayStr();
+    $("cyMonth").value = todayStr().slice(0,7);
     $("seForm").addEventListener("submit", (e) => {
       e.preventDefault();
       if (role !== "owner") return;
@@ -2803,6 +3007,7 @@
         qty: num($("seQty").value),
         unit: $("seUnit").value,
         note: $("seNote").value.trim(),
+        paidBy: $("sePaidBy").value || "fund",
         updatedAt: Date.now()
       };
       if (editId) state.salesExpenses = state.salesExpenses.map((x) => x.id === editId ? rec : x);
@@ -2823,7 +3028,7 @@
       if (!x || role !== "owner") return;
       $("seEditId").value = x.id; $("seDate").value = x.date; $("seType").value = x.type;
       $("seCat").value = x.category; $("seAmount").value = x.amount; $("seQty").value = x.qty;
-      $("seUnit").value = x.unit; $("seNote").value = x.note || "";
+      $("seUnit").value = x.unit; $("seNote").value = x.note || ""; $("sePaidBy").value = x.paidBy || "fund";
       $("seFormTitle").textContent = "Sửa giao dịch ngày " + fmtDate(x.date);
       $("seSubmitBtn").textContent = "Cập nhật";
       $("seCancelBtn").classList.remove("hidden");
@@ -2959,7 +3164,12 @@
           const keepPin = state.coop.ownerPin || "";
           const keepHash = state.coop.dataPassHash || "";
           const keepSalt = state.coop.dataPassSalt || "";
-          state = { ...defaultState(), ...p, coop: { ...defaultState().coop, ...p.coop } };
+          const base = defaultState();
+          state = { ...base, ...p, coop: { ...base.coop, ...p.coop },
+            shareholders: Array.isArray(p.shareholders) ? p.shareholders : [],
+            capitalLogs: Array.isArray(p.capitalLogs) ? p.capitalLogs : [],
+            dividendCycles: Array.isArray(p.dividendCycles) ? p.dividendCycles : [],
+            depreciationLogs: Array.isArray(p.depreciationLogs) ? p.depreciationLogs : [] };
           if (!state.coop.dataPassHash && keepHash) {
             state.coop.dataPassHash = keepHash;
             state.coop.dataPassSalt = keepSalt;
