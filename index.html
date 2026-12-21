@@ -4,7 +4,8 @@
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0" />
   <title>Quản Lý Trại Gà Đẻ – Cám Tự Trộn</title>
-  <script src="https://cdn.jsdelivr.net/npm/chart.js@4.6.3/dist/chart.umd.min.js"></script>\n  <script src="https://cdn.jsdelivr.net/npm/xlsx@0.18.5/dist/xlsx.full.min.js"></script>
+  <script src="https://cdn.jsdelivr.net/npm/chart.js@4.6.3/dist/chart.umd.min.js"></script>
+  <script src="https://cdn.jsdelivr.net/npm/exceljs@4.4.0/dist/exceljs.min.js"></script>
   <style>
     :root {
       --green-900: #14532d;
@@ -211,8 +212,30 @@
       .mix-row .stock-hint { grid-column: 1 / -1; font-size: 11.5px; }
       .kpi-val { font-size: 20px; }
     }
+
+    .report-meta { color: var(--muted); font-size: 12px; margin: 4px 0 12px; }
+    #finance-report .card { margin-bottom: 14px; }
+    #finance-report h4.card-sub { font-size: 12.5px; font-weight: 700; color: #374151; }
+    #finance-report table { min-width: 720px; font-size: 12px; }
+    #finance-report th, #finance-report td { padding: 7px 8px; }
+    #finance-report .chart-box { height: 260px; }
+    @media (max-width: 640px) {
+      #finance-report .report-head .card-header { align-items: flex-start; }
+      #finance-report .report-head .btn-row { width: 100%; }
+      #finance-report .report-head .btn { flex: 1 1 42%; }
+    }
+
     @media print {
       .topbar, .navwrap, .mobile-nav, .btn-row, .no-print, .subtabs, form, .quick-add-box, .lock-bar { display: none !important; }
+      body.print-report-only #tab-overview, body.print-report-only #tab-daily, body.print-report-only #tab-feed,
+      body.print-report-only #tab-settings, body.print-report-only #tab-capital,
+      body.print-report-only #finance-summary, body.print-report-only #finance-transactions { display:none !important; }
+      body.print-report-only #tab-finance { display:block !important; }
+      body.print-report-only #finance-report { display:block !important; }
+      body.print-report-only #finance-report .card { break-inside:avoid; }
+      body.print-report-only #finance-report .table-wrap { overflow:visible; }
+      body.print-report-only #finance-report table { min-width:0; font-size:9px; }
+      body.print-report-only #finance-report th, body.print-report-only #finance-report td { padding:4px; }
       body { background: #fff; padding: 0; }
       .card, .kpi { box-shadow: none; border: 1px solid #d1d5db; break-inside: avoid; }
     }
@@ -821,6 +844,8 @@
                 <option value="vỉ">vỉ (30 quả)</option>
                 <option value="quả">quả</option>
                 <option value="con">con</option>
+                <option value="kg">kg</option>
+                <option value="bao">bao</option>
                 <option value="lần">lần / gói</option>
               </select>
             </div>
@@ -862,19 +887,104 @@
       </div>
       </div>
       <div id="finance-report" class="hidden">
-        <div class="card">
-          <div class="card-header"><div><h2 class="card-title">Báo cáo sản xuất – kinh doanh</h2><p class="card-sub">Tổng hợp trứng, cám, hao hụt đàn, doanh thu, chi phí, khấu hao và lãi/lỗ theo tháng hoặc năm.</p></div>
-          <div class="btn-row no-print" style="margin-top:0"><button class="btn btn-outline btn-sm" id="exportReportBtn">Xuất Excel (.xlsx)</button><button class="btn btn-outline btn-sm" id="printReportBtn">In A4</button></div></div>
-          <div class="form-grid cols-3 no-print">
-            <div class="field"><label for="reportPeriod">Kiểu báo cáo</label><select id="reportPeriod"><option value="month">Theo tháng</option><option value="year">Theo năm</option></select></div>
-            <div class="field"><label for="reportMonth">Tháng / năm</label><input type="month" id="reportMonth"></div>
+        <div class="card report-head">
+          <div class="card-header">
+            <div>
+              <h2 class="card-title">Báo cáo tổng hợp trại gà</h2>
+              <p class="card-sub">Báo cáo sản xuất, kinh doanh, kho, nguyên liệu, mẻ trộn và vốn cổ đông.</p>
+            </div>
+            <div class="btn-row no-print" style="margin-top:0">
+              <button class="btn btn-primary btn-sm" id="exportReportBtn">⬇ Xuất Excel (.xlsx)</button>
+              <button class="btn btn-outline btn-sm" id="printReportBtn">🖨 In / Lưu PDF A4</button>
+              <button class="btn btn-outline btn-sm" id="exportReportCsvBtn">Xuất CSV</button>
+            </div>
           </div>
+          <div class="form-grid cols-3 no-print">
+            <div class="field"><label for="reportPeriod">Kiểu báo cáo</label>
+              <select id="reportPeriod">
+                <option value="month">Theo tháng</option>
+                <option value="year">Theo năm</option>
+                <option value="range">Từ ngày – đến ngày</option>
+              </select>
+            </div>
+            <div class="field" id="reportMonthWrap"><label for="reportMonth">Tháng / năm</label><input type="month" id="reportMonth"></div>
+            <div class="field hidden" id="reportStartWrap"><label for="reportStart">Từ ngày</label><input type="date" id="reportStart"></div>
+            <div class="field hidden" id="reportEndWrap"><label for="reportEnd">Đến ngày</label><input type="date" id="reportEnd"></div>
+          </div>
+          <div class="hint no-print" style="margin-top:8px">Các báo cáo tài chính tính giá vốn cám theo sổ kho; tiền mua nguyên liệu được trình bày riêng để tránh tính trùng vào chi phí.</div>
+          <div class="report-meta" id="reportMeta"></div>
           <div class="grid-4" id="reportKpis"></div>
-          <div class="table-wrap"><table><thead><tr><th>Chỉ tiêu</th><th class="num">Giá trị</th><th>Diễn giải</th></tr></thead><tbody id="reportTable"></tbody></table></div>
         </div>
+
         <div class="card">
-          <h3 class="card-title">Ghi nhận khấu hao tài sản</h3>
-          <p class="card-sub">Nhập khấu hao tháng của chuồng trại, máy móc, thiết bị; số liệu được tính vào lãi/lỗ báo cáo và kỳ chia lợi nhuận.</p>
+          <h3 class="card-title">1. Tổng hợp doanh thu – chi phí – lãi/lỗ</h3>
+          <div class="table-wrap"><table><thead><tr><th>Chỉ tiêu</th><th class="num">Giá trị</th><th>Diễn giải</th></tr></thead><tbody id="reportTable"></tbody></table></div>
+          <div class="grid-3" id="reportUnitEconomics" style="margin-top:12px"></div>
+          <div class="alert amber" id="reportPendingWarning" style="margin-top:12px"></div>
+        </div>
+
+        <div class="card">
+          <h3 class="card-title">2. So sánh 12 tháng trong năm</h3>
+          <p class="card-sub">Số liệu theo từng tháng và tổng cả năm. Tỷ lệ đẻ và định mức cám tính gia quyền theo số gà đầu ngày.</p>
+          <div class="chart-box" style="margin:12px 0"><canvas id="reportYearChart"></canvas></div>
+          <div class="table-wrap"><table><thead><tr>
+            <th>Tháng</th><th class="num">Ngày ghi</th><th class="num">Chết / Loại</th><th class="num">Trứng đạt</th>
+            <th class="num">Trứng dập %</th><th class="num">Tỷ lệ đẻ TB</th><th class="num">Cám (kg)</th>
+            <th class="num">Định mức (g)</th><th class="num">Tiền cám</th><th class="num">Tổng thu</th>
+            <th class="num">Chi khác</th><th class="num">Lãi / Lỗ</th><th class="num">Tiền mua NL</th>
+          </tr></thead><tbody id="reportYearTable"></tbody></table></div>
+        </div>
+
+        <div class="card">
+          <h3 class="card-title">3. Chi tiết trứng, cám và tỷ lệ đẻ theo ngày</h3>
+          <div class="table-wrap"><table><thead><tr>
+            <th>Ngày</th><th class="num">Đàn đầu ngày</th><th class="num">Gà chết</th><th class="num">Gà loại</th>
+            <th class="num">Cám (kg)</th><th class="num">Định mức (g/con)</th><th class="num">Giá cám (đ/kg)</th>
+            <th class="num">Tiền cám</th><th class="num">Trứng đạt</th><th class="num">Trứng dập</th>
+            <th class="num">Dập %</th><th class="num">Tỷ lệ đẻ</th><th>Ghi chú</th>
+          </tr></thead><tbody id="reportDailyTable"></tbody></table></div>
+        </div>
+
+        <div class="card">
+          <h3 class="card-title">4. Bán hàng, chi phí khác và đối soát trứng</h3>
+          <h4 class="card-sub">4A. Tổng hợp theo loại giao dịch / hạng mục</h4>
+          <div class="table-wrap"><table><thead><tr><th>Loại</th><th>Hạng mục</th><th class="num">Số lượng</th><th>Đơn vị</th><th class="num">Tổng tiền</th></tr></thead><tbody id="reportSalesGroupTable"></tbody></table></div>
+          <h4 class="card-sub" style="margin-top:16px">4B. Chi tiết từng giao dịch</h4>
+          <div class="table-wrap"><table><thead><tr><th>Ngày</th><th>Loại</th><th>Hạng mục</th><th class="num">Số lượng</th><th>Đơn vị</th><th class="num">Đơn giá quy đổi</th><th class="num">Thành tiền</th><th>Người thu / chi</th><th>Ghi chú</th></tr></thead><tbody id="reportSalesDetailTable"></tbody></table></div>
+          <h4 class="card-sub" style="margin-top:16px">4C. Đối soát trứng đạt</h4>
+          <div class="grid-3" id="reportEggReconcile"></div>
+        </div>
+
+        <div class="card">
+          <h3 class="card-title">5. Nhập nguyên liệu và phiếu chờ giá</h3>
+          <div class="table-wrap"><table><thead><tr><th>Nguyên liệu</th><th>Đơn vị</th><th class="num">Tổng nhập</th><th class="num">Đơn giá TB</th><th class="num">Phiếu chờ giá</th><th class="num">Tổng tiền đã có giá</th></tr></thead><tbody id="reportPurchaseGroupTable"></tbody></table></div>
+          <h4 class="card-sub" style="margin-top:16px">Chi tiết phiếu nhập</h4>
+          <div class="table-wrap"><table><thead><tr><th>Ngày</th><th>Nguyên liệu</th><th>Nhà cung cấp</th><th class="num">Số lượng</th><th>Đơn vị</th><th class="num">Đơn giá</th><th class="num">Thành tiền</th><th>Trạng thái</th></tr></thead><tbody id="reportPurchaseDetailTable"></tbody></table></div>
+        </div>
+
+        <div class="card">
+          <h3 class="card-title">6. Mẻ trộn cám và biến động giá thành</h3>
+          <div class="table-wrap"><table><thead><tr><th>Ngày</th><th>Công thức</th><th class="num">Đầu vào (kg)</th><th class="num">Thực thu (kg)</th><th class="num">Hao hụt (kg)</th><th class="num">Hao hụt %</th><th class="num">Tiền NL</th><th class="num">Phí trộn</th><th class="num">Tổng vốn</th><th class="num">Giá thành (đ/kg)</th></tr></thead><tbody id="reportMixTable"></tbody></table></div>
+        </div>
+
+        <div class="card">
+          <h3 class="card-title">7. Tồn kho hiện tại</h3>
+          <p class="card-sub"><strong>Số liệu tồn tại ngày xuất báo cáo (không cắt theo tháng cũ).</strong></p>
+          <div class="grid-3" id="reportStockKpis"></div>
+          <div class="table-wrap"><table><thead><tr><th>Nguyên liệu / vật tư</th><th>Đơn vị</th><th class="num">Tồn kho</th><th class="num">Ngưỡng báo</th><th class="num">Giá TB</th><th class="num">Giá trị tồn</th><th>Trạng thái</th></tr></thead><tbody id="reportStockTable"></tbody></table></div>
+        </div>
+
+        <div class="card">
+          <h3 class="card-title">8. Vốn góp, cổ đông và chia lợi nhuận</h3>
+          <p class="card-sub">Tổng hợp theo sổ cổ đông hiện có trong ứng dụng; số liệu vốn là số dư hiện tại, cổ tức là lũy kế đã ghi nhận.</p>
+          <div class="table-wrap"><table><thead><tr><th>Cổ đông</th><th class="num">Vốn ròng đã góp</th><th class="num">Tỷ lệ cổ phần</th><th class="num">Cổ tức đã nhận</th><th class="num">Còn lại chưa hoàn vốn</th><th class="num">Hoàn vốn %</th></tr></thead><tbody id="reportShareholderTable"></tbody></table></div>
+          <h4 class="card-sub" style="margin-top:16px">Các kỳ chia lợi nhuận đã chốt</h4>
+          <div class="table-wrap"><table><thead><tr><th>Kỳ</th><th class="num">Lãi / lỗ kỳ</th><th class="num">Quỹ dự phòng</th><th class="num">Lợi nhuận thực chia</th><th>Trạng thái</th></tr></thead><tbody id="reportDividendTable"></tbody></table></div>
+        </div>
+
+        <div class="card">
+          <h3 class="card-title">Khấu hao tài sản</h3>
+          <p class="card-sub">Khoản khấu hao trong kỳ được tính vào lãi/lỗ sau khấu hao.</p>
           <form id="depreciationForm" class="no-print" style="margin-top:10px"><div class="form-grid cols-3">
             <div class="field"><label for="depDate">Ngày ghi nhận</label><input id="depDate" type="date" required></div>
             <div class="field"><label for="depAsset">Tài sản / hạng mục</label><input id="depAsset" placeholder="Chuồng, máy nghiền, máy ép..." required></div>
@@ -884,7 +994,6 @@
         </div>
       </div>
     </section>
-
 
     <!-- ==================== TAB: CAPITAL & SHAREHOLDERS ==================== -->
     <section id="tab-capital" class="tab-panel hidden owner-only">
@@ -1759,8 +1868,9 @@
       const feedKgM = mLogs.reduce((s, d) => s + num(d.feedKg), 0);
       const feedCostM = mLogs.reduce((s, d) => s + (L.dailyCalc[d.id]?.dayFeedCost || 0), 0);
 
-      const avgLay = mLogs.length ? mLogs.reduce((s, d) => s + (L.dailyCalc[d.id]?.layRatePct || 0), 0) / mLogs.length : 0;
-      const avgFeedG = mLogs.length ? mLogs.reduce((s, d) => s + (L.dailyCalc[d.id]?.feedGramPerHen || 0), 0) / mLogs.length : 0;
+      const hensDaysM = mLogs.reduce((s, d) => s + (L.dailyCalc[d.id]?.hens || 0), 0);
+      const avgLay = hensDaysM > 0 ? goodEggsM / hensDaysM * 100 : 0;
+      const avgFeedG = hensDaysM > 0 ? feedKgM * 1000 / hensDaysM : 0;
       const crackedPct = totalEggsM > 0 ? (crackedM / totalEggsM) * 100 : 0;
       const costPerEgg = goodEggsM > 0 ? feedCostM / goodEggsM : 0;
       const avgFeedPrice = feedKgM > 0 ? feedCostM / feedKgM : L.mixAvgPrice;
@@ -2171,31 +2281,252 @@
       }).join("") || `<tr><td colspan="7" class="empty-msg">Chưa có giao dịch nào trong tháng này.</td></tr>`;
     }
 
-    function renderReport() {
-      if(role!=="owner" || !$("reportTable")) return;
-      const period=$("reportPeriod").value, selected=$("reportMonth").value||selectedMonth;
-      const year=selected.slice(0,4), months=period==="year"?Array.from({length:12},(_,i)=>`${year}-${String(i+1).padStart(2,"0")}`):[selected];
-      const L=computeLedger();
-      const logs=state.dailyLogs.filter(d=>months.includes(monthStr(d.date)));
-      const sales=state.salesExpenses.filter(x=>months.includes(monthStr(x.date)));
-      const purchases=state.purchases.filter(x=>months.includes(monthStr(x.date)));
-      const eggs=logs.reduce((a,d)=>a+(L.dailyCalc[d.id]?.goodEggs||0),0);
-      const cracked=logs.reduce((a,d)=>a+num(d.eggCracked),0);
-      const feed=logs.reduce((a,d)=>a+num(d.feedKg),0);
-      const dead=logs.reduce((a,d)=>a+num(d.dead),0), culled=logs.reduce((a,d)=>a+num(d.culled),0);
-      const rev=sales.filter(x=>x.type.startsWith("sale_")).reduce((a,x)=>a+num(x.amount),0);
-      const other=sales.filter(x=>x.type==="expense").reduce((a,x)=>a+num(x.amount),0);
-      const feedCost=logs.reduce((a,d)=>a+(L.dailyCalc[d.id]?.dayFeedCost||0),0);
-      const depreciation=(state.depreciationLogs||[]).filter(x=>months.includes(monthStr(x.date))).reduce((a,x)=>a+num(x.amount),0);
-      const profit=rev-other-feedCost-depreciation;
-      const purchaseCash=purchases.reduce((a,x)=>a+(L.purCalc[x.id]?.priced?L.purCalc[x.id].total:0),0);
-      const avgLay=logs.length?logs.reduce((a,d)=>a+(L.dailyCalc[d.id]?.layRatePct||0),0)/logs.length:0;
-      const rows=[["Tổng trứng đạt",fmtNum(eggs)+" quả","Sản lượng trứng đạt trong kỳ"],["Trứng dập / vỏ mềm",fmtNum(cracked)+" quả","Hao hụt chất lượng trứng"],["Tổng cám cho ăn",fmtNum(feed.toFixed(1))+" kg","Theo nhật ký cho ăn"],["Gà chết",fmtNum(dead)+" con","Hao hụt đàn"],["Gà loại",fmtNum(culled)+" con","Gà loại khỏi đàn"],["Tỷ lệ đẻ bình quân",avgLay.toFixed(2).replace(".",",")+"%","Bình quân theo ngày có nhật ký"],["Doanh thu",fmtVnd(rev),"Tất cả khoản bán hàng/thu khác"],["Chi phí cám đã ăn",fmtVnd(feedCost),"Giá vốn cám theo nhật ký"],["Chi phí khác",fmtVnd(other),"Các phiếu chi ngoài cám"],["Tiền mua nguyên liệu",fmtVnd(purchaseCash),"Dòng tiền mua vào, không cộng lần nữa vào lãi/lỗ"],["Khấu hao",fmtVnd(depreciation),"Từ sổ khấu hao tài sản"],["Lãi / lỗ sau khấu hao",fmtVnd(profit),"Doanh thu − cám − chi khác − khấu hao"]];
-      $("reportKpis").innerHTML=[["Trứng đạt",fmtNum(eggs)+" quả"],["Cám đã ăn",fmtNum(feed.toFixed(1))+" kg"],["Hao hụt gà",fmtNum(dead+culled)+" con"],["Lãi / lỗ",fmtVnd(profit)]].map((x,i)=>`<div class="kpi ${i===3?(profit>=0?"":"red"):""}"><div class="kpi-label">${x[0]}</div><div class="kpi-val">${x[1]}</div></div>`).join("");
-      $("reportTable").innerHTML=rows.map(x=>`<tr><td>${x[0]}</td><td class="num">${x[1]}</td><td>${x[2]}</td></tr>`).join("");
-      $("depreciationTable").innerHTML=(state.depreciationLogs||[]).filter(x=>months.includes(monthStr(x.date))).sort((a,b)=>b.date.localeCompare(a.date)).map(x=>`<tr><td>${fmtDate(x.date)}</td><td>${esc(x.asset)}</td><td class="num">${fmtVnd(x.amount)}</td><td class="no-print"><button class="btn btn-danger btn-sm" onclick="window._delDep('${x.id}')">Xóa</button></td></tr>`).join("")||`<tr><td colspan="4" class="empty-msg">Chưa có dữ liệu khấu hao.</td></tr>`;
-      window._reportExportRows=rows;
+    let reportYearChartObj = null;
+    function reportRange() {
+      const mode = $("reportPeriod").value;
+      const month = $("reportMonth").value || selectedMonth || todayStr().slice(0,7);
+      let start, end;
+      if (mode === "year") {
+        const y = month.slice(0,4);
+        start = `${y}-01-01`; end = `${y}-12-31`;
+      } else if (mode === "range") {
+        start = $("reportStart").value || month + "-01";
+        end = $("reportEnd").value || todayStr();
+        if (start > end) [start,end] = [end,start];
+      } else {
+        start = `${month}-01`;
+        const [y,m] = month.split("-").map(Number);
+        end = `${y}-${String(m).padStart(2,"0")}-${String(new Date(y,m,0).getDate()).padStart(2,"0")}`;
+      }
+      return {mode,month,start,end,year: (mode==="range" ? start.slice(0,4) : month.slice(0,4))};
     }
+    function inReportRange(date, range) { return !!date && date >= range.start && date <= range.end; }
+    function reportSummaryForLogs(logs, L, sales, purchases, depreciation) {
+      const eggs = logs.reduce((a,d)=>a+(L.dailyCalc[d.id]?.goodEggs||0),0);
+      const cracked = logs.reduce((a,d)=>a+num(d.eggCracked),0);
+      const feed = logs.reduce((a,d)=>a+num(d.feedKg),0);
+      const hensDays = logs.reduce((a,d)=>a+(L.dailyCalc[d.id]?.hens||0),0);
+      const dead = logs.reduce((a,d)=>a+num(d.dead),0);
+      const culled = logs.reduce((a,d)=>a+num(d.culled),0);
+      const rev = sales.filter(x=>x.type.startsWith("sale_")).reduce((a,x)=>a+num(x.amount),0);
+      const other = sales.filter(x=>x.type==="expense").reduce((a,x)=>a+num(x.amount),0);
+      const feedCost = logs.reduce((a,d)=>a+(L.dailyCalc[d.id]?.dayFeedCost||0),0);
+      const dep = depreciation.reduce((a,x)=>a+num(x.amount),0);
+      const purchaseCash = purchases.reduce((a,x)=>a+(L.purCalc[x.id]?.priced?L.purCalc[x.id].total:0),0);
+      const pending = purchases.filter(x=>!L.purCalc[x.id]?.priced).length;
+      const soldEggs = sales.filter(x=>x.type==="sale_egg").reduce((a,x)=>a+(x.unit==="vỉ"?num(x.qty)*30:num(x.qty)),0);
+      return {eggs,cracked,feed,hensDays,dead,culled,rev,other,feedCost,dep,profit:rev-other-feedCost-dep,purchaseCash,pending,soldEggs,
+        lay:hensDays>0?(eggs+cracked)/hensDays*100:0,feedNorm:hensDays>0?feed*1000/hensDays:0,
+        crackedPct:(eggs+cracked)>0?cracked/(eggs+cracked)*100:0,
+        costPerEgg:eggs>0?feedCost/eggs:0,totalCostPerEgg:eggs>0?(feedCost+other+dep)/eggs:0,
+        eggAvgPrice:soldEggs>0?(sales.filter(x=>x.type==="sale_egg").reduce((a,x)=>a+num(x.amount),0)/soldEggs):0};
+    }
+    function renderReport() {
+      if (role !== "owner" || !$("reportTable")) return;
+      if (!$("reportMonth").value) $("reportMonth").value = selectedMonth;
+      if (!$("reportStart").value) $("reportStart").value = `${selectedMonth}-01`;
+      if (!$("reportEnd").value) $("reportEnd").value = todayStr();
+      const range = reportRange();
+      $("reportMonthWrap").classList.toggle("hidden",range.mode==="range");
+      $("reportStartWrap").classList.toggle("hidden",range.mode!=="range");
+      $("reportEndWrap").classList.toggle("hidden",range.mode!=="range");
+      const L = computeLedger();
+      const logs = state.dailyLogs.filter(d=>inReportRange(d.date,range)).sort((a,b)=>a.date.localeCompare(b.date));
+      const sales = state.salesExpenses.filter(x=>inReportRange(x.date,range)).sort((a,b)=>a.date.localeCompare(b.date));
+      const purchases = state.purchases.filter(x=>inReportRange(x.date,range)).sort((a,b)=>a.date.localeCompare(b.date));
+      const mixes = state.mixBatches.filter(x=>inReportRange(x.date,range)).sort((a,b)=>a.date.localeCompare(b.date));
+      const depreciation = (state.depreciationLogs||[]).filter(x=>inReportRange(x.date,range));
+      const sum = reportSummaryForLogs(logs,L,sales,purchases,depreciation);
+      const typeLabel = {sale_egg:"Bán trứng",sale_hen:"Bán gà / phân",sale_other:"Thu khác",expense:"Chi phí khác"};
+      const periodLabel = range.mode==="year" ? `Năm ${range.year}` : range.mode==="range" ? `${fmtDate(range.start)} – ${fmtDate(range.end)}` : `Tháng ${range.month.slice(5,7)}/${range.month.slice(0,4)}`;
+      $("reportMeta").textContent = `${state.coop.name || "Trại gà"} · ${periodLabel} · Ngày xuất: ${fmtDate(todayStr())}`;
+      $("reportKpis").innerHTML = [
+        ["Tổng trứng đạt",fmtNum(sum.eggs)+" quả"],
+        ["Tỷ lệ đẻ gia quyền",fmtNum(sum.lay,2)+"%"],
+        ["Doanh thu",fmtVnd(sum.rev)],
+        ["Lãi / lỗ sau khấu hao",fmtVnd(sum.profit)]
+      ].map((x,i)=>`<div class="kpi ${i===3?(sum.profit>=0?"":"red"):""}"><div class="kpi-label">${x[0]}</div><div class="kpi-val">${x[1]}</div></div>`).join("");
+
+      const summaryRows = [
+        ["Số ngày có nhật ký",fmtNum(logs.length)+" ngày","Số ngày đã ghi nhận sản xuất"],
+        ["Đàn gà đầu ngày cộng dồn",fmtNum(sum.hensDays)+" con-ngày","Mẫu số tính tỷ lệ đẻ và định mức gia quyền"],
+        ["Tổng trứng đạt",fmtNum(sum.eggs)+" quả",`${fmtNum(Math.floor(sum.eggs/30))} vỉ và ${sum.eggs%30} quả lẻ`],
+        ["Trứng dập / vỏ mềm",fmtNum(sum.cracked)+" quả",`Tỷ lệ dập: ${fmtNum(sum.crackedPct,2)}% trên tổng trứng thu`],
+        ["Tỷ lệ đẻ bình quân gia quyền",fmtNum(sum.lay,2)+"%","Tổng trứng đạt / tổng gà đầu ngày cộng dồn"],
+        ["Gà chết / gà loại",`${fmtNum(sum.dead)} / ${fmtNum(sum.culled)} con`,"Hao hụt đàn trong kỳ"],
+        ["Tổng cám đã cho ăn",fmtNum(sum.feed,1)+" kg",`Định mức gia quyền: ${fmtNum(sum.feedNorm,1)} g/con/ngày`],
+        ["Chi phí cám đã ăn",fmtVnd(sum.feedCost),"Theo giá vốn bình quân gia quyền của cám trộn"],
+        ["Doanh thu",fmtVnd(sum.rev),"Tổng các giao dịch bán hàng và thu khác"],
+        ["Chi phí khác",fmtVnd(sum.other),"Các phiếu chi ngoài cám"],
+        ["Khấu hao tài sản",fmtVnd(sum.dep),"Khấu hao ghi nhận trong kỳ"],
+        ["Lãi / lỗ sau khấu hao",fmtVnd(sum.profit),"Doanh thu − chi phí cám − chi phí khác − khấu hao"],
+        ["Tiền mua nguyên liệu",fmtVnd(sum.purchaseCash),"Dòng tiền riêng; không cộng lần nữa vào chi phí lãi/lỗ"],
+        ["Phiếu nhập đang chờ giá",fmtNum(sum.pending)+" phiếu","Có thể làm giá vốn cám và lãi/lỗ thấp hơn thực tế"]
+      ];
+      $("reportTable").innerHTML = summaryRows.map(x=>`<tr><td>${x[0]}</td><td class="num"><strong>${x[1]}</strong></td><td>${x[2]}</td></tr>`).join("");
+      $("reportUnitEconomics").innerHTML = [
+        ["Giá cám / quả trứng đạt",fmtVnd(sum.costPerEgg)],
+        ["Tổng chi phí / quả trứng đạt",fmtVnd(sum.totalCostPerEgg)],
+        ["Giá bán TB / quả trứng bán",fmtVnd(sum.eggAvgPrice)]
+      ].map(x=>`<div class="kpi kpi-inner"><div class="kpi-label">${x[0]}</div><div class="kpi-val">${x[1]}</div></div>`).join("");
+      $("reportPendingWarning").innerHTML = sum.pending
+        ? `<span><strong>Cảnh báo:</strong> Có ${sum.pending} phiếu nhập nguyên liệu đang chờ giá trong kỳ. Hãy cập nhật đơn giá trước khi chốt lãi/lỗ.</span>`
+        : `<span>✓ Không có phiếu nhập nguyên liệu chờ giá trong kỳ.`;
+      $("reportDailyTable").innerHTML = logs.map(d=>{
+        const c=L.dailyCalc[d.id]||{}, eggs=c.goodEggs||0, cracked=num(d.eggCracked);
+        return `<tr><td>${fmtDate(d.date)}</td><td class="num">${fmtNum(c.hens||0)}</td><td class="num">${num(d.dead)}</td><td class="num">${num(d.culled)}</td>
+          <td class="num">${fmtNum(d.feedKg,1)}</td><td class="num">${fmtNum(c.feedGramPerHen||0,1)}</td><td class="num">${fmtVnd(c.feedUnitCost||0)}</td>
+          <td class="num">${fmtVnd(c.dayFeedCost||0)}</td><td class="num">${fmtNum(eggs)}</td><td class="num">${fmtNum(cracked)}</td>
+          <td class="num">${fmtNum(c.crackedPct||0,2)}%</td><td class="num">${fmtNum(c.layRatePct||0,2)}%</td><td>${esc(d.note||"")}</td></tr>`;
+      }).join("") || `<tr><td colspan="13" class="empty-msg">Không có nhật ký trong kỳ.</td></tr>`;
+
+      const salesGroups = {};
+      sales.forEach(x=>{
+        const key=[x.type,x.category||"Chưa phân loại",x.unit||""].join("|");
+        if(!salesGroups[key]) salesGroups[key]={type:x.type,category:x.category||"Chưa phân loại",qty:0,unit:x.unit||"",amount:0};
+        salesGroups[key].qty+=num(x.qty); salesGroups[key].amount+=num(x.amount);
+      });
+      $("reportSalesGroupTable").innerHTML = Object.values(salesGroups).map(x=>`<tr><td>${typeLabel[x.type]||x.type}</td><td>${esc(x.category)}</td><td class="num">${fmtNum(x.qty)}</td><td>${esc(x.unit)}</td><td class="num">${fmtVnd(x.amount)}</td></tr>`).join("") || `<tr><td colspan="5" class="empty-msg">Không có giao dịch trong kỳ.</td></tr>`;
+      $("reportSalesDetailTable").innerHTML = sales.map(x=>`<tr><td>${fmtDate(x.date)}</td><td>${typeLabel[x.type]||x.type}</td><td>${esc(x.category||"")}</td><td class="num">${fmtNum(x.qty)}</td><td>${esc(x.unit||"")}</td><td class="num">${x.qty>0?fmtVnd(x.amount/x.qty):"—"}</td><td class="num">${fmtVnd(x.amount)}</td><td>${esc(shareholderName(x.paidBy||"fund"))}</td><td>${esc(x.note||"")}</td></tr>`).join("") || `<tr><td colspan="9" class="empty-msg">Không có giao dịch trong kỳ.</td></tr>`;
+      const eggBalance = sum.eggs - sum.soldEggs;
+      $("reportEggReconcile").innerHTML = [
+        ["Trứng đạt thu trong kỳ",fmtNum(sum.eggs)+" quả"],
+        ["Trứng đạt đã bán trong kỳ",fmtNum(sum.soldEggs)+" quả"],
+        ["Chênh lệch thu – bán",fmtNum(eggBalance)+" quả"],
+        ["Tồn trứng đạt hiện tại",fmtNum(L.eggStock)+" quả"]
+      ].map(x=>`<div class="kpi kpi-inner"><div class="kpi-label">${x[0]}</div><div class="kpi-val">${x[1]}</div></div>`).join("");
+
+      const pGroups={};
+      purchases.forEach(p=>{
+        const ing=ingObj(p.ingredientId), key=p.ingredientId;
+        if(!pGroups[key])pGroups[key]={name:ing?.name||"Nguyên liệu đã xóa",unit:ing?.unit||"kg",qty:0,cost:0,pending:0,pricedQty:0};
+        pGroups[key].qty+=num(p.qtyKg);
+        if(L.purCalc[p.id]?.priced){pGroups[key].cost+=L.purCalc[p.id].total;pGroups[key].pricedQty+=num(p.qtyKg);}
+        else pGroups[key].pending++;
+      });
+      $("reportPurchaseGroupTable").innerHTML=Object.values(pGroups).map(x=>`<tr><td>${esc(x.name)}</td><td>${esc(x.unit)}</td><td class="num">${fmtNum(x.qty,2)}</td><td class="num">${x.pricedQty?fmtVnd(x.cost/x.pricedQty):"—"}</td><td class="num">${x.pending}</td><td class="num">${fmtVnd(x.cost)}</td></tr>`).join("")||`<tr><td colspan="6" class="empty-msg">Không có phiếu nhập trong kỳ.</td></tr>`;
+      $("reportPurchaseDetailTable").innerHTML=purchases.map(p=>{
+        const ing=ingObj(p.ingredientId), pc=L.purCalc[p.id]||{};
+        return `<tr><td>${fmtDate(p.date)}</td><td>${esc(ing?.name||"Đã xóa")}</td><td>${esc(p.supplier||"")}</td><td class="num">${fmtNum(p.qtyKg,2)}</td><td>${esc(ing?.unit||"kg")}</td><td class="num">${pc.priced?fmtVnd(num(p.unitPrice)):"—"}</td><td class="num">${pc.priced?fmtVnd(pc.total):"—"}</td><td><span class="badge ${pc.priced?"ok":"warn"}">${pc.priced?"Đã có giá":"Chờ nhập giá"}</span></td></tr>`;
+      }).join("")||`<tr><td colspan="8" class="empty-msg">Không có phiếu nhập trong kỳ.</td></tr>`;
+
+      $("reportMixTable").innerHTML=mixes.map(m=>{
+        const c=L.mixCalc[m.id]||{};
+        return `<tr><td>${fmtDate(m.date)}</td><td>${esc(m.formulaName||"Tự cân")}</td><td class="num">${fmtNum(c.inKg||0,2)}</td><td class="num">${fmtNum(c.outKg||0,2)}</td><td class="num">${fmtNum(c.lossKg||0,2)}</td><td class="num">${fmtNum(c.lossPct||0,2)}%</td><td class="num">${fmtVnd(c.ingCost||0)}</td><td class="num">${fmtVnd(c.extra||0)}</td><td class="num">${fmtVnd(c.totalCost||0)}</td><td class="num">${fmtVnd(c.costPerKg||0)}</td></tr>`;
+      }).join("")||`<tr><td colspan="10" class="empty-msg">Không có mẻ trộn trong kỳ.</td></tr>`;
+
+      const stockRows=Object.values(L.ingMap);
+      $("reportStockKpis").innerHTML=[
+        ["Cám trộn thành phẩm",`${fmtNum(L.mixStockKg,1)} kg`],
+        ["Ước tính số ngày ăn",`${fmtNum(L.mixDaysLeft,1)} ngày`],
+        ["Tổng vốn nằm trong kho",fmtVnd((L.mixStockVal||0)+(L.totalIngValue||0))]
+      ].map(x=>`<div class="kpi kpi-inner"><div class="kpi-label">${x[0]}</div><div class="kpi-val">${x[1]}</div></div>`).join("");
+      $("reportStockTable").innerHTML=stockRows.map(x=>{
+        const val=Math.max(0,x.qtyKg)*Math.max(0,x.avgPrice||0);
+        const status=x.qtyKg<0?"Âm kho":x.qtyKg===0?"Hết":x.lowKg>0&&x.qtyKg<=x.lowKg?"Sắp hết":"Ổn định";
+        return `<tr><td>${esc(x.name)}</td><td>${esc(x.unit)}</td><td class="num">${fmtNum(x.qtyKg,2)}</td><td class="num">${fmtNum(x.lowKg,2)}</td><td class="num">${fmtVnd(x.avgPrice||0)}</td><td class="num">${fmtVnd(val)}</td><td>${status}</td></tr>`;
+      }).join("")||`<tr><td colspan="7" class="empty-msg">Chưa có nguyên liệu.</td></tr>`;
+
+      const balances=capitalBalances(), pcts=sharePercentages();
+      $("reportShareholderTable").innerHTML=state.shareholders.map(sh=>{
+        const capital=Math.max(0,balances[sh.id]||0);
+        const dividends=state.dividendCycles.reduce((a,c)=>a+(c.shares||[]).filter(z=>z.personId===sh.id).reduce((b,z)=>b+num(z.paid),0),0);
+        return `<tr><td>${esc(sh.name)}</td><td class="num">${fmtVnd(capital)}</td><td class="num">${fmtNum(pcts[sh.id]||0,2)}%</td><td class="num">${fmtVnd(dividends)}</td><td class="num">${fmtVnd(Math.max(0,capital-dividends))}</td><td class="num">${capital>0?fmtNum(Math.min(100,dividends/capital*100),1):"0,0"}%</td></tr>`;
+      }).join("")||`<tr><td colspan="6" class="empty-msg">Chưa khai báo cổ đông.</td></tr>`;
+      $("reportDividendTable").innerHTML=[...state.dividendCycles].sort((a,b)=>b.month.localeCompare(a.month)).map(c=>{
+        const loss=num(c.lossCarryOut)>0||(c.profit<0&&c.lossMode);
+        const settled=!loss&&(c.shares||[]).every(z=>num(z.paid)>=num(z.amount));
+        return `<tr><td>${esc(c.month)}</td><td class="num">${fmtVnd(c.profit)}</td><td class="num">${fmtVnd(c.reserve)}</td><td class="num">${fmtVnd(c.distributable)}</td><td>${loss?"Ghi nhận lỗ":settled?"Đã tất toán":"Chưa tất toán"}</td></tr>`;
+      }).join("")||`<tr><td colspan="5" class="empty-msg">Chưa chốt kỳ chia lợi nhuận.</td></tr>`;
+
+      const year = range.year;
+      const annualRows=[];
+      for(let mi=1;mi<=12;mi++){
+        const m=`${year}-${String(mi).padStart(2,"0")}`;
+        const ml=state.dailyLogs.filter(d=>monthStr(d.date)===m);
+        const ms=state.salesExpenses.filter(x=>monthStr(x.date)===m);
+        const mp=state.purchases.filter(x=>monthStr(x.date)===m);
+        const md=(state.depreciationLogs||[]).filter(x=>monthStr(x.date)===m);
+        const z=reportSummaryForLogs(ml,L,ms,mp,md);
+        annualRows.push({month:m,logs:ml.length,dead:z.dead,culled:z.culled,eggs:z.eggs,crackedPct:z.crackedPct,lay:z.lay,feed:z.feed,feedNorm:z.feedNorm,feedCost:z.feedCost,rev:z.rev,other:z.other,depreciation:md.reduce((a,x)=>a+num(x.amount),0),profit:z.profit,purchaseCash:z.purchaseCash});
+      }
+      const annualTotals=annualRows.reduce((a,x)=>{
+        ["logs","dead","culled","eggs","feed","feedCost","rev","other","profit","purchaseCash"].forEach(k=>a[k]+=x[k]);
+        return a;
+      },{logs:0,dead:0,culled:0,eggs:0,feed:0,feedCost:0,rev:0,other:0,profit:0,purchaseCash:0});
+      const yearLogs=state.dailyLogs.filter(d=>monthStr(d.date).startsWith(year));
+      const yearSales=state.salesExpenses.filter(x=>monthStr(x.date).startsWith(year));
+      const yearPurchases=state.purchases.filter(x=>monthStr(x.date).startsWith(year));
+      const yearDep=(state.depreciationLogs||[]).filter(x=>monthStr(x.date).startsWith(year));
+      const yearSum=reportSummaryForLogs(yearLogs,L,yearSales,yearPurchases,yearDep);
+      $("reportYearTable").innerHTML=annualRows.map(x=>`<tr><td>${x.month}</td><td class="num">${x.logs}</td><td class="num">${x.dead} / ${x.culled}</td><td class="num">${fmtNum(x.eggs)}</td><td class="num">${fmtNum(x.crackedPct,2)}%</td><td class="num">${fmtNum(x.lay,2)}%</td><td class="num">${fmtNum(x.feed,1)}</td><td class="num">${fmtNum(x.feedNorm,1)}</td><td class="num">${fmtVnd(x.feedCost)}</td><td class="num">${fmtVnd(x.rev)}</td><td class="num">${fmtVnd(x.other)}</td><td class="num">${fmtVnd(x.profit)}</td><td class="num">${fmtVnd(x.purchaseCash)}</td></tr>`).join("")+
+        `<tr><th>CẢ NĂM</th><th class="num">${annualTotals.logs}</th><th class="num">${annualTotals.dead} / ${annualTotals.culled}</th><th class="num">${fmtNum(annualTotals.eggs)}</th><th class="num">${fmtNum(yearSum.crackedPct,2)}%</th><th class="num">${fmtNum(yearSum.lay,2)}%</th><th class="num">${fmtNum(annualTotals.feed,1)}</th><th class="num">${fmtNum(yearSum.feedNorm,1)}</th><th class="num">${fmtVnd(annualTotals.feedCost)}</th><th class="num">${fmtVnd(annualTotals.rev)}</th><th class="num">${fmtVnd(annualTotals.other)}</th><th class="num">${fmtVnd(annualTotals.profit)}</th><th class="num">${fmtVnd(annualTotals.purchaseCash)}</th></tr>`;
+      if(window.Chart){
+        if(reportYearChartObj)reportYearChartObj.destroy();
+        const ctx=$("reportYearChart").getContext("2d");
+        reportYearChartObj=new Chart(ctx,{type:"bar",data:{labels:annualRows.map(x=>x.month.slice(5)),datasets:[
+          {label:"Doanh thu",data:annualRows.map(x=>x.rev),backgroundColor:"#16a34a"},
+          {label:"Chi phí (cám + chi khác + khấu hao)",data:annualRows.map(x=>x.feedCost+x.other+x.depreciation),backgroundColor:"#f59e0b"},
+          {label:"Lãi / lỗ",data:annualRows.map(x=>x.profit),backgroundColor:"#2563eb"}
+        ]},options:{responsive:true,maintainAspectRatio:false,scales:{y:{beginAtZero:true,ticks:{callback:v=>new Intl.NumberFormat("vi-VN",{notation:"compact"}).format(v)}}}}});
+      }
+      $("depreciationTable").innerHTML=depreciation.sort((a,b)=>b.date.localeCompare(a.date)).map(x=>`<tr><td>${fmtDate(x.date)}</td><td>${esc(x.asset)}</td><td class="num">${fmtVnd(x.amount)}</td><td class="no-print"><button class="btn btn-danger btn-sm" onclick="window._delDep('${x.id}')">Xóa</button></td></tr>`).join("")||`<tr><td colspan="4" class="empty-msg">Chưa có dữ liệu khấu hao.</td></tr>`;
+
+      window._reportData={range,periodLabel,summary:sum,summaryRows,annualRows,annualTotals,yearSum,logs,sales,purchases,mixes,depreciation,dailyRows:logs.map(d=>{const c=L.dailyCalc[d.id]||{};return [d.date,c.hens||0,num(d.dead),num(d.culled),num(d.feedKg),c.feedGramPerHen||0,c.feedUnitCost||0,c.dayFeedCost||0,c.goodEggs||0,num(d.eggCracked),c.crackedPct||0,c.layRatePct||0,d.note||""];}),L,stockRows};
+    }
+
+    function reportWorkbookSheets(data) {
+      const {summary,summaryRows,annualRows,logs,sales,purchases,mixes,depreciation,L,stockRows}=data;
+      const daily=[["Ngày","Đàn đầu ngày","Gà chết","Gà loại","Cám (kg)","Định mức (g/con)","Giá cám (đ/kg)","Tiền cám (đ)","Trứng đạt (quả)","Trứng dập","Dập (%)","Tỷ lệ đẻ (%)","Ghi chú"],...data.dailyRows];
+      const saleRows=[["Ngày","Loại","Hạng mục","Số lượng","Đơn vị","Đơn giá quy đổi","Thành tiền","Người thu/chi","Ghi chú"],...sales.map(x=>[x.date,x.type,x.category||"",num(x.qty),x.unit||"",num(x.qty)>0?num(x.amount)/num(x.qty):0,num(x.amount),shareholderName(x.paidBy||"fund"),x.note||""])];
+      const purchaseRows=[["Ngày","Nguyên liệu","Nhà cung cấp","Số lượng","Đơn vị","Đơn giá","Thành tiền","Trạng thái"],...purchases.map(p=>{const ing=ingObj(p.ingredientId),pc=L.purCalc[p.id]||{};return[p.date,ing?.name||"Đã xóa",p.supplier||"",num(p.qtyKg),ing?.unit||"kg",pc.priced?num(p.unitPrice):"",pc.priced?pc.total:"",pc.priced?"Đã có giá":"Chờ giá"];})];
+      const mixRows=[["Ngày","Công thức","Đầu vào (kg)","Thực thu (kg)","Hao hụt (kg)","Hao hụt (%)","Tiền nguyên liệu","Phí trộn","Tổng vốn","Giá thành (đ/kg)"],...mixes.map(m=>{const c=L.mixCalc[m.id]||{};return[m.date,m.formulaName||"Tự cân",c.inKg||0,c.outKg||0,c.lossKg||0,c.lossPct||0,c.ingCost||0,c.extra||0,c.totalCost||0,c.costPerKg||0];})];
+      const inventory=[["Nguyên liệu","Đơn vị","Tồn kho","Ngưỡng báo","Giá TB","Giá trị tồn"],...stockRows.map(x=>[x.name,x.unit,x.qtyKg,x.lowKg,x.avgPrice||0,Math.max(0,x.qtyKg)*Math.max(0,x.avgPrice||0)])];
+      const balances=capitalBalances(),pcts=sharePercentages();
+      const shareholders=[["Cổ đông","Vốn ròng","Tỷ lệ (%)","Cổ tức đã nhận","Còn lại chưa hoàn vốn","Hoàn vốn (%)"],...state.shareholders.map(sh=>{const cap=Math.max(0,balances[sh.id]||0),div=state.dividendCycles.reduce((a,c)=>a+(c.shares||[]).filter(z=>z.personId===sh.id).reduce((b,z)=>b+num(z.paid),0),0);return[sh.name,cap,pcts[sh.id]||0,div,Math.max(0,cap-div),cap>0?Math.min(100,div/cap*100):0];})];
+      return [
+        {name:"Tong hop",rows:[["BÁO CÁO TRẠI GÀ",data.periodLabel],["Tên trại",state.coop.name||"Trại gà"],["Ngày xuất",todayStr()],[],["Chỉ tiêu","Giá trị","Diễn giải"],...summaryRows]},
+        {name:"12 thang",rows:[["Tháng","Ngày ghi","Gà chết","Gà loại","Trứng đạt","Trứng dập (%)","Tỷ lệ đẻ (%)","Cám (kg)","Định mức (g)","Tiền cám","Doanh thu","Chi khác","Lãi / lỗ","Tiền mua NL"],...annualRows.map(x=>[x.month,x.logs,x.dead,x.culled,x.eggs,x.crackedPct,x.lay,x.feed,x.feedNorm,x.feedCost,x.rev,x.other,x.profit,x.purchaseCash])]},
+        {name:"Nhat ky ngay",rows:daily},{name:"Ban hang chi phi",rows:saleRows},{name:"Nhap nguyen lieu",rows:purchaseRows},
+        {name:"Me tron cam",rows:mixRows},{name:"Ton kho hien tai",rows:inventory},{name:"Co dong",rows:shareholders},
+        {name:"Khau hao",rows:[["Ngày","Tài sản","Số tiền"],...depreciation.map(x=>[x.date,x.asset,x.amount])]}
+      ];
+    }
+    async function exportReportExcel() {
+      const data=window._reportData;if(!data)return;
+      if(!window.ExcelJS){toast("Không tải được ExcelJS. Anh có thể dùng nút Xuất CSV.");return;}
+      try{
+        const wb=new ExcelJS.Workbook();wb.creator="Quản lý trại gà";wb.created=new Date();
+        reportWorkbookSheets(data).forEach(def=>{
+          const ws=wb.addWorksheet(def.name,{views:[{state:"frozen",ySplit:1}]});
+          ws.addRows(def.rows);
+          ws.eachRow((row,rowNo)=>{
+            row.eachCell(cell=>{
+              cell.border={top:{style:"thin",color:{argb:"FFE5E7EB"}},left:{style:"thin",color:{argb:"FFE5E7EB"}},bottom:{style:"thin",color:{argb:"FFE5E7EB"}},right:{style:"thin",color:{argb:"FFE5E7EB"}}};
+              if(rowNo===1){cell.font={bold:true,color:{argb:"FFFFFFFF"}};cell.fill={type:"pattern",pattern:"solid",fgColor:{argb:"FF166534"}};cell.alignment={vertical:"middle",wrapText:true};}
+            });
+            if(rowNo===1)row.height=24;
+          });
+          ws.columns=(def.rows[0]||[]).map((v,i)=>({width:Math.min(34,Math.max(14,String(v||"").length+4))}));
+          ws.autoFilter={from:{row:1,column:1},to:{row:1,column:Math.max(1,(def.rows[0]||[]).length)}};
+          ws.eachRow((row,rowNo)=>{if(rowNo>1)row.eachCell(cell=>{if(typeof cell.value==="number")cell.numFmt=cell.value>10000?'#,##0;[Red]-#,##0':'#,##0.00';});});
+        });
+        const buffer=await wb.xlsx.writeBuffer();
+        const blob=new Blob([buffer],{type:"application/vnd.openxmlformats-officedocument.spreadsheetml.sheet"});
+        const url=URL.createObjectURL(blob),a=document.createElement("a");
+        a.href=url;a.download=`bao_cao_trai_ga_${data.range.start}_${data.range.end}.xlsx`;a.click();URL.revokeObjectURL(url);
+        toast("Đã xuất báo cáo Excel nhiều sheet.");
+      }catch(err){console.error(err);toast("Xuất Excel lỗi: "+err.message);}
+    }
+    function exportReportCSV() {
+      const d=window._reportData;if(!d)return;
+      const rows=[["BÁO CÁO TRẠI GÀ",d.periodLabel],["Tên trại",state.coop.name||"Trại gà"],[],["Chỉ tiêu","Giá trị","Diễn giải"],...d.summaryRows,[],["Ngày","Đàn đầu ngày","Gà chết","Gà loại","Cám (kg)","Định mức (g/con)","Giá cám (đ/kg)","Tiền cám (đ)","Trứng đạt","Trứng dập","Dập (%)","Tỷ lệ đẻ (%)","Ghi chú"],...d.dailyRows];
+      const csv=rows.map(row=>row.map(v=>`"${String(v??"").replace(/"/g,'""')}"`).join(";")).join("\r\n");
+      const blob=new Blob(["\ufeff"+csv],{type:"text/csv;charset=utf-8"});
+      const url=URL.createObjectURL(blob),a=document.createElement("a");a.href=url;a.download=`bao_cao_trai_ga_${d.range.start}_${d.range.end}.csv`;a.click();URL.revokeObjectURL(url);
+    }
+    window._delDep=id=>{if(!confirm("Xóa khoản khấu hao này?"))return;state.depreciationLogs=state.depreciationLogs.filter(x=>x.id!==id);commitState();};
+
     window._delDep=id=>{if(!confirm("Xóa khoản khấu hao này?"))return;state.depreciationLogs=state.depreciationLogs.filter(x=>x.id!==id);commitState();};
     function renderDataLockStatus() {
       const st = $("dataPassStatus");
@@ -2420,20 +2751,21 @@
       if(report)renderReport();
     }));
     $("reportPeriod").addEventListener("change",renderReport);
-    $("reportMonth").addEventListener("change",renderReport);
+    ["reportMonth","reportStart","reportEnd"].forEach(id=>$(id).addEventListener("change",renderReport));
+    $("exportReportBtn").addEventListener("click",exportReportExcel);
+    $("exportReportCsvBtn").addEventListener("click",exportReportCSV);
+    $("printReportBtn").addEventListener("click",()=>{
+      document.body.classList.add("print-report-only");
+      const clean=()=>{document.body.classList.remove("print-report-only");window.removeEventListener("afterprint",clean);};
+      window.addEventListener("afterprint",clean);
+      window.print();
+      setTimeout(clean,1500);
+    });
     $("depreciationForm").addEventListener("submit",e=>{
       e.preventDefault();state.depreciationLogs=state.depreciationLogs||[];
       state.depreciationLogs.push({id:uid("dep"),date:$("depDate").value,asset:$("depAsset").value.trim(),amount:num($("depAmount").value)});
       $("depreciationForm").reset();$("depDate").value=todayStr();commitState();toast("Đã lưu khấu hao.");
     });
-    $("exportReportBtn").addEventListener("click",()=>{
-      if(!window.XLSX){toast("Không tải được thư viện Excel. Hãy kiểm tra Internet.");return;}
-      const ws=XLSX.utils.aoa_to_sheet([["Chỉ tiêu","Giá trị","Diễn giải"],...window._reportExportRows]);
-      const wb=XLSX.utils.book_new();XLSX.utils.book_append_sheet(wb,ws,"Bao cao");
-      XLSX.writeFile(wb,`bao_cao_trai_ga_${$("reportMonth").value||selectedMonth}.xlsx`);
-    });
-    $("printReportBtn").addEventListener("click",()=>window.print());
-
     function renderAll() {
       const L = computeLedger();
       renderHeader();
